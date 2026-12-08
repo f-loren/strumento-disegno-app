@@ -175,7 +175,7 @@ const CHIAVI={tipo:1,posto:1,fa:1,dici:1,vincolo:1,dietro:1,schermata:1,schermat
 /* ── lettura del file ── */
 function leggi(testo){
  const P={titolo:"",problema:"",intro:"",passi:[],schermate:{},decisioni:{},avvisi:[]};
- let sez=null,cur=null,curS=null;const BL=new Set(["titolo","nome","testo","campo","scelta","elenco","griglia","correggi","striscia","avanzamento","avviso","pulsanti","scelte"]);
+ let sez=null,cur=null,curS=null;const BL=new Set(["titolo","nome","testo","campo","scelta","interruttore","menu","spunta","elenco","griglia","correggi","striscia","avanzamento","avviso","pulsanti","scelte"]);
  testo.replace(/\r/g,"").split("\n").forEach((r,i)=>{
   const n=i+1,l=r.trim();if(!l)return;
   let m;
