@@ -90,8 +90,20 @@ main{position:relative;flex:1;min-height:0;overflow:auto;background:var(--carta)
 .cala.on{opacity:1}
 .avviso{position:fixed;left:50%;bottom:22px;translate:-50% 0;z-index:25;padding:10px 18px;border-radius:999px;background:var(--nero);color:var(--carta);font-size:15px;box-shadow:var(--ombra);animation:sale .3s var(--esce)}
 @keyframes sale{from{transform:translateY(16px);opacity:0}}
+.corpo{flex:1;min-height:0;display:flex}
+.corpo>main{flex:1;min-width:0}
+.editor{flex:none;width:min(440px,42vw);display:flex;flex-direction:column;border-right:1px solid var(--linea);background:var(--velo)}
+.editor textarea{flex:1;min-height:0;resize:none;border:0;margin:0;padding:14px 16px 24px;background:none;color:var(--nero);font:13.5px/1.6 ui-monospace,"SF Mono",Menlo,monospace;tab-size:2;white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;outline:none;border-radius:0}
+.editor textarea:focus-visible{outline:none;box-shadow:inset 3px 0 0 var(--blu)}
+.editor .piede{flex:none;display:flex;align-items:center;gap:8px;min-height:48px;padding:6px 8px 6px 16px;border-top:1px solid var(--linea);font-size:13.5px;color:var(--piano)}
+.editor .piede span{margin-right:auto}
+.editor .piede .manca{color:var(--rosso)}
+.editor .btn{height:34px;padding:0 13px;font-size:14px}
+.btn[aria-pressed=true]{background:var(--velo-2);border-color:var(--velo-2)}
+.avvisi button{text-decoration:underline;text-decoration-color:var(--bordo);text-underline-offset:3px}
+.avvisi button:hover{text-decoration-color:currentColor}
 [hidden]{display:none!important}
-@media(max-width:760px){.sm .rl{font-size:12.5px;padding-right:6px}.sm .rl b{font-size:14px}.barra{padding:8px 10px}.btn span{display:none}.btn{padding:0 12px}.titolo h1{font-size:18px}}
+@media(max-width:760px){.corpo{flex-direction:column}.editor{width:auto;height:42%;border-right:0;border-bottom:1px solid var(--linea)}.sm .rl{font-size:12.5px;padding-right:6px}.sm .rl b{font-size:14px}.barra{padding:8px 10px}.btn span{display:none}.btn{padding:0 12px}.titolo h1{font-size:18px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -99,12 +111,19 @@ main{position:relative;flex:1;min-height:0;overflow:auto;background:var(--carta)
 <header class="barra">
 <div class="titolo"><h1 id="tit">Story map</h1><p id="prob"></p></div>
 <button class="btn chiaro avv" id="b-avv" hidden></button>
-<button class="btn chiaro" id="b-apri"><svg class="ms" viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/></svg><span>Apri un file</span></button>
+<button class="btn chiaro" id="b-testo" aria-label="Testo" aria-pressed="false" aria-controls="editor"><svg class="ms" viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M4 12h10"/><path d="M4 18h13"/></svg><span>Testo</span></button>
+<button class="btn chiaro" id="b-apri" aria-label="Apri un file"><svg class="ms" viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/></svg><span>Apri un file</span></button>
 <button class="btn chiaro" id="b-formato">Formato</button>
 <button class="btn pieno" id="play"><svg class="ms" viewBox="0 0 24 24"><path d="M7 4v16l13-8z" fill="currentColor" stroke="none"/></svg><span>Riproduci</span></button>
 <input type="file" id="file" accept=".md,.txt,text/markdown,text/plain" hidden>
 </header>
+<div class="corpo">
+<section class="editor" id="editor" aria-label="Testo di PERCORSO.md" hidden>
+<textarea id="ed" spellcheck="false" autocomplete="off" aria-label="PERCORSO.md, la mappa si aggiorna mentre scrivi"></textarea>
+<div class="piede"><span id="stato-ed" aria-live="polite"></span><button class="btn chiaro" id="b-salva"><svg class="ms" viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/></svg>Scarica</button></div>
+</section>
 <main id="main"></main>
+</div>
 <div class="velo" id="velo"></div>
 <aside class="pannello" id="p-formato" aria-label="Formato del file" hidden>
 <header><h2>Il file PERCORSO.md</h2><button class="ib" data-chiudi aria-label="Chiudi"><svg class="ms" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></header>
@@ -184,9 +203,10 @@ function leggi(testo){
  /* controlli */
  const usateS=new Set(),usateD=new Set();
  P.passi.forEach(p=>{
-  if(!p.posto)P.avvisi.push(`Passo «${p.titolo}»: manca il posto`);
-  if(!p.fa)P.avvisi.push(`Passo «${p.titolo}»: manca «fa», cioè che cosa succede`);
-  if(!p.dici.length)P.avvisi.push(`Passo «${p.titolo}»: nessuna tua frase, da dove nasce?`);
+  const pr=`Riga ${p.riga}, passo «${p.titolo}»`;
+  if(!p.posto)P.avvisi.push(`${pr}: manca il posto`);
+  if(!p.fa)P.avvisi.push(`${pr}: manca «fa», cioè che cosa succede`);
+  if(!p.dici.length)P.avvisi.push(`${pr}: nessuna tua frase, da dove nasce?`);
   p.schermate.forEach(s=>{usateS.add(s);if(!(s in P.schermate))P.avvisi.push(`Schermata «${s}» citata in «${p.titolo}» ma non descritta`)});
   p.decisioni.forEach(d=>{usateD.add(d);if(!(d in P.decisioni))P.avvisi.push(`Decisione ${d} citata in «${p.titolo}» ma non descritta`)});
  });
@@ -211,7 +231,8 @@ function disegna(){
  const L=P.passi,luoghi=[];L.forEach(p=>{if(!luoghi.includes(p.posto))luoghi.push(p.posto)});
  document.getElementById("tit").textContent=P.titolo||"Story map";document.getElementById("prob").textContent=P.problema||"";document.title="Story map · "+(P.titolo||"");
  const b=document.getElementById("b-avv");b.hidden=!P.avvisi.length;b.innerHTML=`<span>${P.avvisi.length} ${P.avvisi.length===1?"avviso":"avvisi"}</span>`;b.setAttribute("aria-label",`${P.avvisi.length} avvisi`);
- document.getElementById("l-avvisi").innerHTML=P.avvisi.map(a=>`<li>${esc(a)}</li>`).join("")||"<li>Nessun avviso.</li>";
+ document.getElementById("l-avvisi").innerHTML=P.avvisi.map(a=>{const m=a.match(/^Riga (\d+)/);return `<li>${m?`<button data-riga="${m[1]}">${esc(a)}</button>`:esc(a)}</li>`}).join("")||"<li>Nessun avviso.</li>";
+ const se=document.getElementById("stato-ed");se.className=P.avvisi.length?"manca":"";se.textContent=`${L.length} ${L.length===1?"passo":"passi"} · ${P.avvisi.length?P.avvisi.length+(P.avvisi.length===1?" avviso":" avvisi"):"nessun avviso"}`;
  if(!L.length){main.innerHTML=`<p class="vuoto" style="padding:24px">Il file non ha passi. Apri «Formato» per vedere com'è fatto.</p>`;return}
  sel=Math.min(sel,L.length-1);
  const W=innerWidth<760,cols=[W?"84px":"150px",...L.map((_,i)=>i===sel?(W?Math.min(300,innerWidth-110)+"px":"300px"):(W?"118px":"150px"))].join(" ");
@@ -227,12 +248,12 @@ function disegna(){
  const vecchio=document.getElementById("sm");
  if(vecchio){vecchio.style.gridTemplateColumns=cols;vecchio.innerHTML=new DOMParser().parseFromString(h+"</div>","text/html").getElementById("sm").innerHTML}else main.innerHTML=h+"</div>";
 }
-function scegli(i,giro){if(!giro)ferma();if(i===sel)return;sel=i;disegna();setTimeout(()=>{const el=main.querySelector(`.spina[data-i="${i}"]`);if(!el)return;const r=el.getBoundingClientRect(),m=main.getBoundingClientRect();if(r.left<m.left+160||r.right>m.right-20)main.scrollTo({left:main.scrollLeft+r.left-m.left-170,behavior:reduce?"auto":"smooth"})},60)}
+function scegli(i,giro,daTesto){if(!giro)ferma();if(i===sel)return;sel=i;disegna();if(!daTesto)vaiRiga(P.passi[i].riga);setTimeout(()=>{const el=main.querySelector(`.spina[data-i="${i}"]`);if(!el)return;const r=el.getBoundingClientRect(),m=main.getBoundingClientRect();if(r.left<m.left+160||r.right>m.right-20)main.scrollTo({left:main.scrollLeft+r.left-m.left-170,behavior:reduce?"auto":"smooth"})},60)}
 addEventListener("resize",()=>{if(P)disegna()});
 main.addEventListener("click",e=>{const t=e.target.closest("[data-i]");if(t)scegli(+t.dataset.i)});
 addEventListener("keydown",e=>{if(e.target.closest("input,textarea")||!P)return;if(e.key==="ArrowRight")scegli(Math.min(P.passi.length-1,sel+1));if(e.key==="ArrowLeft")scegli(Math.max(0,sel-1));if(e.key==="Escape")chiudi()});
 /* caricare un file */
-function carica(testo,nome){try{P=leggi(testo);sel=0;main.innerHTML="";disegna();try{localStorage.setItem("percorso-ultimo",testo)}catch(_){}
+function carica(testo,nome){try{P=leggi(testo);sel=0;main.innerHTML="";ed.value=testo;ed.scrollTop=0;disegna();try{localStorage.setItem("percorso-ultimo",testo)}catch(_){}
  avviso(nome?`Aperto ${nome}`:"Testo caricato")}catch(e){avviso("Non riesco a leggere il file")}}
 function avviso(t){document.querySelector(".avviso")?.remove();const d=document.createElement("div");d.className="avviso";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2400)}
 const inp=document.getElementById("file");
@@ -255,12 +276,26 @@ const ESEMPIO=document.getElementById("esempio").textContent.trim();
 const ESEMPIO2=document.getElementById("esempio2").textContent.trim();
 document.getElementById("b-mostra").onclick=()=>{chiudi();carica(ESEMPIO,"l'esempio di FotoOrdina")};
 document.getElementById("b-mostra2").onclick=()=>{chiudi();carica(ESEMPIO2,"l'esempio di FotoTag")};
+/* testo accanto alla mappa: si scrive a sinistra, la mappa si rifà a destra */
+const ed=document.getElementById("ed"),editor=document.getElementById("editor"),bT=document.getElementById("b-testo");
+function mostraTesto(on){editor.hidden=!on;bT.setAttribute("aria-pressed",on);try{localStorage.setItem("percorso-testo",on?"1":"0")}catch(_){}if(P)disegna()}
+bT.onclick=()=>{mostraTesto(editor.hidden);if(!editor.hidden){vaiRiga(P?.passi[sel]?.riga||1);ed.focus({preventScroll:true})}};
+let attesa;ed.addEventListener("input",()=>{clearTimeout(attesa);attesa=setTimeout(()=>{P=leggi(ed.value);disegna();try{localStorage.setItem("percorso-ultimo",ed.value)}catch(_){}},200)});
+function rigaCursore(){return ed.value.slice(0,ed.selectionStart).split("\n").length}
+function seguiCursore(){if(!P)return;const n=rigaCursore();let k=-1;P.passi.forEach((p,i)=>{if(p.riga<=n)k=i});if(k>=0&&k!==sel)scegli(k,false,true)}
+ed.addEventListener("keyup",e=>{if(e.key.startsWith("Arrow")||e.key==="PageUp"||e.key==="PageDown"||e.key==="Home"||e.key==="End")seguiCursore()});
+ed.addEventListener("click",seguiCursore);
+function vaiRiga(n){if(editor.hidden||!n)return;const r=ed.value.split("\n"),da=r.slice(0,n-1).join("\n").length+(n>1?1:0);ed.setSelectionRange(da,da+(r[n-1]||"").length);const lh=parseFloat(getComputedStyle(ed).lineHeight)||21;ed.scrollTop=Math.max(0,(n-4)*lh)}
+document.getElementById("l-avvisi").addEventListener("click",e=>{const b=e.target.closest("[data-riga]");if(!b)return;chiudi();mostraTesto(true);vaiRiga(+b.dataset.riga);ed.focus({preventScroll:true})});
+document.getElementById("b-salva").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([ed.value],{type:"text/markdown"}));a.download="PERCORSO.md";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);avviso("Scaricato PERCORSO.md")};
 /* riproduci */
 const play=document.getElementById("play");let giro=null;
 function ferma(){if(!giro)return;clearTimeout(giro);giro=null;play.querySelector("span").textContent="Riproduci";play.querySelector("path").setAttribute("d","M7 4v16l13-8z")}
 function avanti(k){if(!P||k>=P.passi.length){ferma();return}scegli(k,true);giro=setTimeout(()=>avanti(k+1),2300)}
 play.onclick=()=>{if(giro){ferma();return}play.querySelector("span").textContent="Ferma";play.querySelector("path").setAttribute("d","M7 5h3.5v14H7zM13.5 5H17v14h-3.5z");giro=1;avanti(sel>=P.passi.length-1?0:sel)};
 let iniziale=ESEMPIO2;try{const u=localStorage.getItem("percorso-ultimo");if(u&&u.trim()!==ESEMPIO)iniziale=u}catch(_){}
+ed.value=iniziale;let tt=null;try{tt=localStorage.getItem("percorso-testo")}catch(_){}
+editor.hidden=!(tt?tt==="1":innerWidth>=1000);bT.setAttribute("aria-pressed",!editor.hidden);
 (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>{P=leggi(iniziale);disegna()});
 }
 </script>
