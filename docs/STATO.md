@@ -1,7 +1,7 @@
 # Stato
 
-## Consegna 2026-12-08 (thread «Rifinire lo strumento per disegnare le app») · IN CORSO
-- Stato: ramo `claude/rifinire-strumento` (PR su main). Funzionano le tre parti con le funzioni dei cinque progetti maturi (scelta di Lorenzo: «tutti e cinque»).
+## Consegna 2026-12-08 (thread «Rifinire lo strumento per disegnare le app»)
+- Stato: unito su main (PR #1). Pagine ripubblicate su claude.ai (lì «Scarica» non funziona: il visore non permette download). Funzionano le tre parti con le funzioni dei cinque progetti maturi (scelta di Lorenzo: «tutti e cinque»).
 - Nasce da: «Costruire lo strumento per disegnare le app»
 - Checklist:
   - [x] Story map: testo accanto alla mappa, aggiornata mentre scrivi; cursore ↔ passo; avvisi con riga cliccabili; Scarica (TextUSM) → `sorgenti/storymap-sorgente.html`
@@ -16,4 +16,5 @@
   - Progetti simili e cosa prendere da ciascuno: README, sezione «Da dove vengono le idee».
 - Decisioni nuove: token in DTCG con valori stringa («4px», «300ms»), la forma che legge Style Dictionary; le scelte del pannello vanno in `$extensions.strumento-disegno-app` per riaprirle identiche.
 - Proposte aperte: GitHub Pages (Settings › Pages, ramo main), dal cloud non si può accendere.
-- Prossimo passo: unire la PR dopo il sì di Lorenzo; poi provarlo su un percorso nuovo vero.
+- Skill disegnare-app: modifiche proposte a Lorenzo l'8/12 (card di salvataggio).
+- Prossimo passo: provarlo su un percorso nuovo vero.
