@@ -293,7 +293,7 @@ body.trascina .cala{display:grid}
 <header class="barra">
  <div class="titolo"><h1 id="h-titolo">Prova guidata</h1><p id="h-sotto">Una finestra sola, passo per passo, dal PERCORSO.md. Il pannello cambia le misure dal vivo.</p></div>
  <label class="btn" for="file"><svg class="ms" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 21h14"/></svg>Apri un file</label>
- <input type="file" id="file" accept=".md,.txt,text/markdown,text/plain" hidden>
+ <input type="file" id="file" accept=".md,.txt,.json,text/markdown,text/plain,application/json" hidden>
  <button class="btn" id="b-formato">Formato</button>
  <button class="btn" id="b-da-capo"><svg class="ms" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Ricomincia</button>
 </header>
@@ -751,19 +751,19 @@ function schermo(n){const s=P.sch[n];
   if(b.k!=="griglia")chiudi();
   if(b.k==="titolo")h+=`<h2 class="bt" data-tit="${esc(v)}"></h2>`;
   else if(b.k==="testo")h+=`<p class="sotto2" data-tit="${esc(v)}"></p>`;
-  else if(b.k==="nome")h+=`<div class="racc-t"><input data-campo="${key}" value="${esc(S.campi[key]??v)}" aria-label="Nome"></div>`;
+  else if(b.k==="nome")h+=`<div class="racc-t"><input data-campo="${esc(key)}" value="${esc(S.campi[key]??v)}" aria-label="Nome"></div>`;
   else if(["campo","scelta","interruttore","menu"].includes(b.k)&&/^[^|]*?\s=/.test(v)){const m=v.match(/^(.*?)\s*=\s*(.*)$/);
    if(h.endsWith("</div><!--mod-->"))h=h.slice(0,-"</div><!--mod-->".length);else h+=`<div class="mod">`;
-   if(b.k==="campo")h+=`<label for="c-${j}">${esc(m[1])}</label><input id="c-${j}" data-campo="${key}" value="${esc(S.campi[key]??m[2])}"></div><!--mod-->`;
-   else if(b.k==="interruttore")h+=`<label for="c-${j}">${esc(m[1])}</label><input type="checkbox" role="switch" class="int" id="c-${j}" data-campo="${key}"${(S.campi[key]??SI.test(m[2]))?" checked":""}></div><!--mod-->`;
-   else if(b.k==="menu"){const o=m[2].split(/\s*\|\s*/),sel=S.campi[key]??o[0];h+=`<label for="c-${j}">${esc(m[1])}</label><select id="c-${j}" data-campo="${key}">${o.map(x=>`<option${x===sel?" selected":""}>${esc(x)}</option>`).join("")}</select></div><!--mod-->`}
-   else{const o=m[2].split(/\s*\|\s*/),sel=S.seg[key]??0;h+=`<span class="lb">${esc(m[1])}</span><div class="modo" role="group" aria-label="${esc(m[1])}">${o.map((x,k)=>`<button data-seg="${key}" data-k="${k}" aria-pressed="${k===sel}">${esc(x)}</button>`).join("")}</div></div><!--mod-->`}}
+   if(b.k==="campo")h+=`<label for="c-${j}">${esc(m[1])}</label><input id="c-${j}" data-campo="${esc(key)}" value="${esc(S.campi[key]??m[2])}"></div><!--mod-->`;
+   else if(b.k==="interruttore")h+=`<label for="c-${j}">${esc(m[1])}</label><input type="checkbox" role="switch" class="int" id="c-${j}" data-campo="${esc(key)}"${(S.campi[key]??SI.test(m[2]))?" checked":""}></div><!--mod-->`;
+   else if(b.k==="menu"){const o=m[2].split(/\s*\|\s*/),sel=S.campi[key]??o[0];h+=`<label for="c-${j}">${esc(m[1])}</label><select id="c-${j}" data-campo="${esc(key)}">${o.map(x=>`<option${x===sel?" selected":""}>${esc(x)}</option>`).join("")}</select></div><!--mod-->`}
+   else{const o=m[2].split(/\s*\|\s*/),sel=S.seg[key]??0;h+=`<span class="lb">${esc(m[1])}</span><div class="modo" role="group" aria-label="${esc(m[1])}">${o.map((x,k)=>`<button data-seg="${esc(key)}" data-k="${k}" aria-pressed="${k===sel}">${esc(x)}</button>`).join("")}</div></div><!--mod-->`}}
   else if(b.k==="campo"){
-   h+=`<label class="campo">${ico("cerca")}<input data-campo="${key}" data-cerca value="${esc(S.campi[key]??v)}" aria-label="Cerca" autocomplete="off"></label>`}
-  else if(b.k==="scelta"){const o=v.split(/\s*\|\s*/),sel=S.seg[key]??0;h+=`<div class="modo" role="group">${o.map((x,k)=>`<button data-seg="${key}" data-k="${k}" aria-pressed="${k===sel}">${esc(x)}</button>`).join("")}</div>`}
-  else if(b.k==="interruttore")h+=`<label class="riga-int"><input type="checkbox" role="switch" class="int" data-campo="${key}"${S.campi[key]?" checked":""}>${esc(v)}</label>`;
-  else if(b.k==="menu"){const o=v.split(/\s*\|\s*/),sel=S.campi[key]??o[0];h+=`<select data-campo="${key}" aria-label="${esc(o[0])}">${o.map(x=>`<option${x===sel?" selected":""}>${esc(x)}</option>`).join("")}</select>`}
-  else if(b.k==="spunta")h+=`<div class="spunte">${v.split(/\s*\|\s*/).map((x,k)=>{const kk=key+"/"+k,on=S.campi[kk]??x.startsWith("*");return `<label><input type="checkbox" data-campo="${kk}"${on?" checked":""}>${esc(x.replace(/^\*\s*/,""))}</label>`}).join("")}</div>`;
+   h+=`<label class="campo">${ico("cerca")}<input data-campo="${esc(key)}" data-cerca value="${esc(S.campi[key]??v)}" aria-label="Cerca" autocomplete="off"></label>`}
+  else if(b.k==="scelta"){const o=v.split(/\s*\|\s*/),sel=S.seg[key]??0;h+=`<div class="modo" role="group">${o.map((x,k)=>`<button data-seg="${esc(key)}" data-k="${k}" aria-pressed="${k===sel}">${esc(x)}</button>`).join("")}</div>`}
+  else if(b.k==="interruttore")h+=`<label class="riga-int"><input type="checkbox" role="switch" class="int" data-campo="${esc(key)}"${S.campi[key]?" checked":""}>${esc(v)}</label>`;
+  else if(b.k==="menu"){const o=v.split(/\s*\|\s*/),sel=S.campi[key]??o[0];h+=`<select data-campo="${esc(key)}" aria-label="${esc(o[0])}">${o.map(x=>`<option${x===sel?" selected":""}>${esc(x)}</option>`).join("")}</select>`}
+  else if(b.k==="spunta")h+=`<div class="spunte">${v.split(/\s*\|\s*/).map((x,k)=>{const kk=key+"/"+k,on=S.campi[kk]??x.startsWith("*");return `<label><input type="checkbox" data-campo="${esc(kk)}"${on?" checked":""}>${esc(x.replace(/^\*\s*/,""))}</label>`}).join("")}</div>`;
   else if(b.k==="elenco"){const m=v.match(/^([^|:]+):\s*(.*)$/),tit=m?m[1]:"",vv=(m?m[2]:v).split(/\s*\|\s*/);
    h+=`<div class="elenco">${tit?`<h3>${esc(tit)}</h3>`:""}${vv.map(x=>{const[a,d]=voce(x);return `<button data-tocca="${esc(a)}">${ico("riga")}${esc(a)}${d?`<small>${esc(d)}</small>`:""}</button>`}).join("")}</div>`}
   else if(b.k==="griglia"){const gr=grp(v);if(!apri){h+=`<div class="ris" role="listbox" aria-multiselectable="true" aria-label="Foto">`;apri=true}
@@ -772,7 +772,7 @@ function schermo(n){const s=P.sch[n];
     `<div class="mi${S.scelte.has(f.id)?" scelta":""}" role="option" tabindex="-1" aria-selected="${S.scelte.has(f.id)}" aria-label="Foto ${f.lab} di ${esc(gr.nome)}" data-id="${f.id}" style="${foto(f.seed,f.bn,f.h)}">${corr?`<button class="togli" data-togli aria-label="${esc(corr.v)}: togli">${ico("meno")}${esc(corr.v)}</button>`:""}<span class="spunta">${ico("spunta")}</span><span class="lab">${f.lab}</span></div>`).join("")}</div></section>`}
   else if(b.k==="striscia"){const cc=v.split(/\s*\|\s*/).map(x=>+x||1),tot=cc.reduce((a,c)=>a+c,0);
    if(!S.tagli[key]){S.tagli[key]=new Set();let a=0;cc.slice(0,-1).forEach(c=>{a+=c;S.tagli[key].add(a)})}
-   const tg=S.tagli[key];let x="";for(let k=0;k<tot;k++){if(k>0)x+=`<button class="tg${tg.has(k)?" si":""}" data-taglio="${key}" data-k="${k}" aria-label="${tg.has(k)?"Togli il taglio":"Taglia qui"} prima della foto ${k+1}" aria-pressed="${tg.has(k)}"></button>`;
+   const tg=S.tagli[key];let x="";for(let k=0;k<tot;k++){if(k>0)x+=`<button class="tg${tg.has(k)?" si":""}" data-taglio="${esc(key)}" data-k="${k}" aria-label="${tg.has(k)?"Togli il taglio":"Taglia qui"} prima della foto ${k+1}" aria-pressed="${tg.has(k)}"></button>`;
     x+=`<div class="fo" style="${foto(hash(key)+k*13,false,(hash(key)+Math.floor(k/4)*40)%360)}"><span>${k+1}</span></div>`}
    h+=`<div class="str">${x}</div>`}
   else if(b.k==="avanzamento"){h+=`<div class="avz">${v.split(/\s*\|\s*/).map(x=>{const m=x.match(/^(.*?):\s*(\d+)/);const[a,p]=m?[m[1],Math.min(+m[2],100)]:[x,0];return `<span>${esc(a)}</span><span class="barra-p"><i data-p="${p}"></i></span><output>${p}%</output>`}).join("")}</div>`}
@@ -913,12 +913,15 @@ function token(){const sp=[T.u,T.u*2,T.u*3,T.u*5],px=v=>({$type:"dimension",$val
   colore:{accento:{$type:"color",$value:T.acc}},
   movimento:{passo:{$type:"transition",$value:{duration:T.d+"ms",delay:"0ms",timingFunction:CURVE[T.curva].bz}}},
   $extensions:{"strumento-disegno-app":est}}}
-function daToken(j){const e=j?.$extensions?.["strumento-disegno-app"];if(e)return pulisci(e);
- const n=x=>parseFloat(x?.$value);return pulisci({u:n(j?.spazio?.minimo),r:n(j?.raggio),t:n(j?.miniatura),acc:j?.colore?.accento?.$value,d:n({$value:j?.movimento?.passo?.$value?.duration})})}
+/* prima le scelte del pannello in $extensions, poi i token standard sopra: un $value cambiato a mano vince */
+function daToken(j){const e=pulisci(j?.$extensions?.["strumento-disegno-app"]);
+ const px=x=>{const m=String(x?.$value??"").match(/^\s*(-?[\d.]+)\s*(px|rem|em)?\s*$/);return m?+m[1]*(m[2]&&m[2]!=="px"?16:1):NaN};
+ const ms=x=>{const m=String(x??"").match(/^\s*([\d.]+)\s*(ms|s)?\s*$/);return m?+m[1]*(m[2]==="s"?1000:1):NaN};
+ return Object.assign(e,pulisci({u:px(j?.spazio?.minimo),r:px(j?.raggio),t:px(j?.miniatura),acc:j?.colore?.accento?.$value,d:ms(j?.movimento?.passo?.$value?.duration)}))}
 function codice(){const sp=[T.u,T.u*2,T.u*3,T.u*5],d=(T.d/1000).toFixed(2),nome=ACC.find(a=>a[1]===T.acc)?.[0]||T.acc;
  $("#codice").setAttribute("aria-label",`Valori, ${FILE[T.out]}`);$("#b-scarica").textContent=`Scarica ${FILE[T.out]}`;
  if(T.out==="token"){$("#codice").value=JSON.stringify(token(),null,2);return}
- if(T.out==="css"){const[bh,bf]=BTN[T.btn];$("#codice").value=`/* ${P?.titolo||"App"}: valori scelti col pannello.
+ if(T.out==="css"){const[bh,bf]=BTN[T.btn];$("#codice").value=`/* ${(P?.titolo||"App").replaceAll("*/","* /")}: valori scelti col pannello.
    Unico posto per misure e movimento: nei fogli var(--spazio-medio), mai un numero. */
 :root {
   --spazio-minimo: ${sp[0]}px;

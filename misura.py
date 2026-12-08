@@ -58,7 +58,9 @@ def colore(v):
     """#abc e #AABBCC sono lo stesso colore: si contano insieme, come fa Project Wallace."""
     v = v.lower()
     if re.fullmatch(r"#[0-9a-f]{3,4}", v): v = "#" + "".join(c * 2 for c in v[1:])
-    return re.sub(r"\s+", " ", v) if not v.startswith("#") else v
+    if v.startswith("#"): return v
+    v = re.sub(r"\s*([,/()])\s*", r"\1", re.sub(r"\s+", " ", v))  # rgba(0, 0, 0, 0.2) = rgba(0,0,0,.2)
+    return re.sub(r"(?<![\d.])0\.(\d)", r".\1", v)
 
 
 def tono(v):
@@ -129,6 +131,7 @@ def _css(righe, rel, trovate, con_nome, e_html):
                 trovate.append(("breakpoint", f"{lato} {fmt(px)}px", rel, n, r.strip()))
         for m in CSS_DECL.finditer(r):
             prop, val = m.group(1).lower(), m.group(2)
+            if r[m.end():m.end() + 1] == "{": continue  # è un selettore (li:not(#fab){…}), non una dichiarazione
             if prop.startswith("--"):
                 continue  # le variabili sono i valori con nome: non si contano come misure a mano
             if "var(" in val:

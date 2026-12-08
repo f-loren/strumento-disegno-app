@@ -251,7 +251,7 @@ function disegna(){
  const vecchio=document.getElementById("sm");
  if(vecchio){vecchio.style.gridTemplateColumns=cols;vecchio.innerHTML=new DOMParser().parseFromString(h+"</div>","text/html").getElementById("sm").innerHTML}else main.innerHTML=h+"</div>";
 }
-function scegli(i,giro,daTesto){if(!giro)ferma();if(i===sel)return;sel=i;disegna();if(!daTesto)vaiRiga(P.passi[i].riga);setTimeout(()=>{const el=main.querySelector(`.spina[data-i="${i}"]`);if(!el)return;const r=el.getBoundingClientRect(),m=main.getBoundingClientRect();if(r.left<m.left+160||r.right>m.right-20)main.scrollTo({left:main.scrollLeft+r.left-m.left-170,behavior:reduce?"auto":"smooth"})},60)}
+function scegli(i,giro,daTesto){if(!giro)ferma();if(i===sel)return;sel=i;disegna();if(!daTesto&&!giro)vaiRiga(P.passi[i].riga);setTimeout(()=>{const el=main.querySelector(`.spina[data-i="${i}"]`);if(!el)return;const r=el.getBoundingClientRect(),m=main.getBoundingClientRect();if(r.left<m.left+160||r.right>m.right-20)main.scrollTo({left:main.scrollLeft+r.left-m.left-170,behavior:reduce?"auto":"smooth"})},60)}
 addEventListener("resize",()=>{if(P)disegna()});
 main.addEventListener("click",e=>{const t=e.target.closest("[data-i]");if(t)scegli(+t.dataset.i)});
 addEventListener("keydown",e=>{if(e.target.closest("input,textarea")||!P)return;if(e.key==="ArrowRight")scegli(Math.min(P.passi.length-1,sel+1));if(e.key==="ArrowLeft")scegli(Math.max(0,sel-1));if(e.key==="Escape")chiudi()});
@@ -288,6 +288,7 @@ function rigaCursore(){return ed.value.slice(0,ed.selectionStart).split("\n").le
 function seguiCursore(){if(!P)return;const n=rigaCursore();let k=-1;P.passi.forEach((p,i)=>{if(p.riga<=n)k=i});if(k>=0&&k!==sel)scegli(k,false,true)}
 ed.addEventListener("keyup",e=>{if(e.key.startsWith("Arrow")||e.key==="PageUp"||e.key==="PageDown"||e.key==="Home"||e.key==="End")seguiCursore()});
 ed.addEventListener("click",seguiCursore);
+ed.addEventListener("focus",()=>ferma());
 function vaiRiga(n){if(editor.hidden||!n)return;const r=ed.value.split("\n"),da=r.slice(0,n-1).join("\n").length+(n>1?1:0);ed.setSelectionRange(da,da+(r[n-1]||"").length);const lh=parseFloat(getComputedStyle(ed).lineHeight)||21;ed.scrollTop=Math.max(0,(n-4)*lh)}
 document.getElementById("l-avvisi").addEventListener("click",e=>{const b=e.target.closest("[data-riga]");if(!b)return;chiudi();mostraTesto(true);vaiRiga(+b.dataset.riga);ed.focus({preventScroll:true})});
 document.getElementById("b-salva").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([ed.value],{type:"text/markdown"}));a.download="PERCORSO.md";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);avviso("Scaricato PERCORSO.md")};

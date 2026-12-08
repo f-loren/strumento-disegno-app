@@ -10,7 +10,7 @@
   - [x] Valori in Swift, CSS e `tokens.json` DTCG; «Apri token» li rimette nel pannello, validati da `pulisci()` (Style Dictionary)
   - [x] Misuratore: colori normalizzati e in ordine di tinta, ombre, z-index, caratteri, @media, !important, «% unici» (Project Wallace) → `misura.py`
   - [x] Rifinitura: scuro e 390 px guardati a screenshot; cursore, selezione e barre di scorrimento coi colori delle pagine
-  - [~] Revisione in contesto pulito del ramo
+  - [x] Revisione in contesto pulito: 8 rilievi, tutti corretti (nomi di schermata nel markup, Riproduci che sovrascriveva il testo, token cambiati a mano, unità s e rem, commento del CSS, selettori contati come colori, colori normalizzati, JSON da «Apri un file»)
 - Già verificato (non rileggere):
   - Prove Playwright sulle due pagine (nessun errore in console): editor ↔ mappa, avvisi → riga, numeri fuori limite riportati nei limiti, esporta e riapri token, stile Bozza.
   - Progetti simili e cosa prendere da ciascuno: README, sezione «Da dove vengono le idee».
