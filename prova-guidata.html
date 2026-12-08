@@ -61,12 +61,23 @@ button{background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
 .pan header{display:flex;align-items:baseline;gap:8px;padding:14px 16px 6px}
 .pan header h2{font-size:17px;font-weight:500;margin-right:auto}
 .pan header small{font-size:13px;color:var(--piano)}
-.grp{padding:8px 16px 12px;border-top:1px solid var(--linea)}
+.grp{padding:4px 16px 8px;border-top:1px solid var(--linea)}
 .grp:first-of-type{border-top:0}
+.grp>summary{list-style:none;display:flex;align-items:center;gap:8px;height:34px;font-size:14px;font-weight:500;cursor:pointer;border-radius:6px}
+.grp>summary::-webkit-details-marker{display:none}
+.grp>summary::after{content:"";margin-left:auto;width:6px;height:6px;border-right:1.5px solid var(--piano);border-bottom:1.5px solid var(--piano);rotate:-45deg;translate:-4px 0;transition:rotate .2s var(--esce)}
+.grp[open]>summary::after{rotate:45deg}
+.grp[open]>summary{margin-bottom:2px}
 .grp h3{font-size:13px;color:var(--piano);font-weight:400;margin:4px 0 6px}
-.cur{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 10px;margin:6px 0 10px}
+.cur{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 10px;margin:4px 0 10px}
 .cur label{font-size:15px}
-.cur output{font-size:13px;font-variant-numeric:tabular-nums;color:var(--piano)}
+.num{display:inline-flex;align-items:baseline;gap:3px;height:26px;padding:0 8px;border-radius:7px;background:var(--velo);font-size:13px;color:var(--piano);align-items:center}
+.num input{width:3.4ch;border:0;background:none;padding:0;text-align:right;font-variant-numeric:tabular-nums;color:var(--nero);-moz-appearance:textfield;appearance:textfield}
+.num input::-webkit-inner-spin-button,.num input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.num:focus-within{outline:2px solid var(--nero);outline-offset:1px}
+.num input:focus{outline:none}
+.num i{font-style:normal}
+.num.lungo input{width:4.4ch}
 .cur input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--nero);height:22px;margin:0}
 .cur .sotto{grid-column:1/-1;font-size:12.5px;color:var(--piano)}
 .seg{display:flex;border:1px solid var(--bordo);border-radius:9px;padding:2px;gap:2px;margin:4px 0 10px}
@@ -75,14 +86,23 @@ button{background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
 .campioni{display:flex;gap:8px;margin:4px 0 10px}
 .campioni button{width:28px;height:28px;border-radius:14px;background:var(--c);box-shadow:inset 0 0 0 1px rgb(0 0 0/.12)}
 .campioni button[aria-pressed=true]{box-shadow:0 0 0 2px var(--carta),0 0 0 4px var(--c)}
+.campioni input[type=color]{width:28px;height:28px;padding:0;border:0;border-radius:14px;background:conic-gradient(#e5484d,#f5d90a,#30a46c,#0091ff,#8e4ec6,#e5484d);cursor:pointer;-webkit-appearance:none;appearance:none}
+.campioni input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+.campioni input[type=color]::-webkit-color-swatch{border:0;border-radius:14px;opacity:0}
+.campioni input[type=color]::-moz-color-swatch{border:0;border-radius:14px;opacity:0}
+.campioni input.su{background:var(--c);box-shadow:0 0 0 2px var(--carta),0 0 0 4px var(--c)}
 .riga{display:flex;align-items:center;gap:8px;font-size:15px;margin:6px 0 8px}
 .riga input{width:18px;height:18px;accent-color:var(--nero)}
 .conto{font-size:13.5px;color:var(--piano);line-height:1.45;margin:2px 0 6px}
 .conto b{color:var(--nero);font-weight:500}
-textarea{width:100%;height:220px;resize:vertical;border:1px solid var(--linea);border-radius:9px;background:var(--velo);padding:9px 10px;font:12.5px/1.45 ui-monospace,"SF Mono",Menlo,monospace;color:var(--nero)}
+textarea{width:100%;height:260px;resize:vertical;border:1px solid var(--linea);border-radius:9px;background:var(--velo);padding:9px 10px;font:12.5px/1.45 ui-monospace,"SF Mono",Menlo,monospace;color:var(--nero)}
 .azioni{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .azioni .btn{height:34px;padding:0 13px;font-size:14.5px}
 .avviso{font-size:13px;color:var(--piano);margin-top:6px;min-height:1.2em}
+.seg.schede{margin-top:2px}
+#codice{white-space:pre;overflow:auto;scrollbar-color:var(--bordo) transparent}
+#pannello{scrollbar-color:var(--bordo) transparent}
+.grp>summary:hover::after{border-color:var(--nero)}
 
 /* ════════ la finestra Mac ════════ */
 .fin{
@@ -220,8 +240,22 @@ textarea{width:100%;height:220px;resize:vertical;border:1px solid var(--linea);b
 .mod{display:grid;grid-template-columns:minmax(90px,max-content) 1fr;align-items:center;gap:var(--sp2) var(--sp3)}
 .mod label,.mod .lb{color:var(--w-tx2);text-align:end}
 .mod .modo{justify-self:start}
-.mod input{height:calc(var(--btn-h) + 4px);border:0;border-radius:var(--r);background:var(--w-campo);box-shadow:inset 0 0 0 .5px var(--w-sep);padding:0 var(--sp2);font-size:13px;color:var(--w-tx)}
-.mod input:focus{outline:0;box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 45%,transparent)}
+.mod input:not([type=checkbox]),.fin select{height:calc(var(--btn-h) + 4px);border:0;border-radius:var(--r);background:var(--w-campo);box-shadow:inset 0 0 0 .5px var(--w-sep);padding:0 var(--sp2);font-size:13px;color:var(--w-tx)}
+.mod input:not([type=checkbox]):focus,.fin select:focus{outline:0;box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 45%,transparent)}
+.fin select{justify-self:start;min-width:150px;padding-right:var(--sp1)}
+.fin .int{-webkit-appearance:none;appearance:none;flex:none;justify-self:start;position:relative;margin:0;width:calc(var(--btn-h)*1.5);height:calc(var(--btn-h)*.84);border-radius:999px;background:var(--w-sep);cursor:pointer;transition:background-color var(--dur) var(--curva)}
+.fin .int::after{content:"";position:absolute;top:2px;left:2px;height:calc(100% - 4px);aspect-ratio:1;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgb(0 0 0/.3);transition:translate var(--dur) var(--curva)}
+.fin .int:checked{background:var(--acc)}
+.fin .int:checked::after{translate:calc(var(--btn-h)*.66) 0}
+.riga-int,.spunte label{display:flex;align-items:center;gap:var(--sp2)}
+.spunte{display:flex;flex-direction:column;gap:var(--sp2)}
+.spunte input{width:14px;height:14px;margin:0;accent-color:var(--acc)}
+/* stile Bozza: la stessa finestra come un wireframe, per guardare il flusso e non i colori */
+.fin[data-stile=bozza]{filter:grayscale(1)}
+.fin[data-stile=bozza] .mi,.fin[data-stile=bozza] .fo{background:linear-gradient(to top right,transparent calc(50% - .75px),var(--w-sep) 50%,transparent calc(50% + .75px)),linear-gradient(to bottom right,transparent calc(50% - .75px),var(--w-sep) 50%,transparent calc(50% + .75px)),var(--w-campo)!important;box-shadow:inset 0 0 0 1px var(--w-sep)}
+.fin[data-stile=bozza] .lab,.fin[data-stile=bozza] .fo span{color:var(--w-tx2);text-shadow:none}
+.fin[data-stile=bozza] .pb{background:none;box-shadow:inset 0 0 0 1.5px var(--w-tx2)}
+.fin[data-stile=bozza] .pb.prim{background:none;color:var(--w-tx);box-shadow:inset 0 0 0 2.5px var(--w-tx)}
 .fila{display:flex;gap:var(--sp2);flex-wrap:wrap;align-items:center}
 .fila.fine{justify-content:flex-end}
 .avz{display:grid;grid-template-columns:minmax(110px,max-content) 1fr 44px;align-items:center;gap:var(--sp2) var(--sp3)}
@@ -259,7 +293,7 @@ body.trascina .cala{display:grid}
 <header class="barra">
  <div class="titolo"><h1 id="h-titolo">Prova guidata</h1><p id="h-sotto">Una finestra sola, passo per passo, dal PERCORSO.md. Il pannello cambia le misure dal vivo.</p></div>
  <label class="btn" for="file"><svg class="ms" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 21h14"/></svg>Apri un file</label>
- <input type="file" id="file" accept=".md,.txt,text/markdown,text/plain" hidden>
+ <input type="file" id="file" accept=".md,.txt,.json,text/markdown,text/plain,application/json" hidden>
  <button class="btn" id="b-formato">Formato</button>
  <button class="btn" id="b-da-capo"><svg class="ms" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Ricomincia</button>
 </header>
@@ -288,34 +322,35 @@ body.trascina .cala{display:grid}
 
  <aside id="pannello" class="pan" aria-label="Pannello di regolazione">
   <header><h2>Pannello</h2><small id="pan-app"></small></header>
-  <div class="grp">
-   <h3>Misure</h3>
-   <div class="cur"><label for="v-u">Spazio</label><output id="o-u"></output><input type="range" id="v-u" min="2" max="8" step="1"><span class="sotto" id="s-u"></span></div>
-   <div class="cur"><label for="v-r">Angoli</label><output id="o-r"></output><input type="range" id="v-r" min="0" max="14" step="1"></div>
-   <div class="cur"><label for="v-t">Miniature</label><output id="o-t"></output><input type="range" id="v-t" min="90" max="240" step="10"></div>
-  </div>
-  <div class="grp">
+  <details class="grp" open><summary>Misure</summary>
+   <div class="cur"><label for="v-u">Spazio</label><span class="num"><input type="number" id="n-u" min="2" max="8" step="1" aria-label="Spazio in punti"><i>pt</i></span><input type="range" id="v-u" min="2" max="8" step="1"><span class="sotto" id="s-u"></span></div>
+   <div class="cur"><label for="v-r">Angoli</label><span class="num"><input type="number" id="n-r" min="0" max="14" step="1" aria-label="Angoli in punti"><i>pt</i></span><input type="range" id="v-r" min="0" max="14" step="1"></div>
+   <div class="cur"><label for="v-t">Miniature</label><span class="num"><input type="number" id="n-t" min="90" max="240" step="10" aria-label="Miniature in punti"><i>pt</i></span><input type="range" id="v-t" min="90" max="240" step="10"></div>
+  </details>
+  <details class="grp" open><summary>Aspetto</summary>
    <h3>Pulsanti</h3>
    <div class="seg" id="g-btn" role="group" aria-label="Grandezza dei pulsanti"><button data-v="small">Piccoli</button><button data-v="regular">Normali</button><button data-v="large">Grandi</button></div>
    <h3>Icone</h3>
    <div class="seg" id="g-ico" role="group" aria-label="Grandezza delle icone"><button data-v="small">Piccole</button><button data-v="medium">Medie</button><button data-v="large">Grandi</button></div>
    <h3>Colore d'accento</h3>
    <div class="campioni" id="g-acc" role="group" aria-label="Colore d'accento"></div>
-   <h3>Aspetto</h3>
+   <h3>Chiaro o scuro</h3>
    <div class="seg" id="g-asp" role="group" aria-label="Aspetto della finestra"><button data-v="chiaro">Chiaro</button><button data-v="scuro">Scuro</button></div>
-  </div>
-  <div class="grp">
-   <h3>Movimento</h3>
-   <div class="cur"><label for="v-d">Durata</label><output id="o-d"></output><input type="range" id="v-d" min="100" max="700" step="25"></div>
+   <h3>Stile della prova</h3>
+   <div class="seg" id="g-sti" role="group" aria-label="Stile della prova"><button data-v="rifinito">Rifinito</button><button data-v="bozza">Bozza</button></div>
+  </details>
+  <details class="grp" open><summary>Movimento</summary>
+   <div class="cur"><label for="v-d">Durata</label><span class="num lungo"><input type="number" id="n-d" min="100" max="700" step="25" aria-label="Durata in millisecondi"><i>ms</i></span><input type="range" id="v-d" min="100" max="700" step="25"></div>
    <div class="seg" id="g-cur" role="group" aria-label="Curva"><button data-v="decisa">Decisa</button><button data-v="morbida">Morbida</button><button data-v="molla">Molla</button></div>
    <label class="riga"><input type="checkbox" id="v-rid">Riduci movimento</label>
-  </div>
-  <div class="grp">
-   <h3>Per Theme.swift</h3>
-   <textarea id="codice" readonly aria-label="Valori per Theme.swift" spellcheck="false"></textarea>
-   <div class="azioni"><button class="btn" id="b-copia">Copia</button><button class="btn" id="b-ripr">Valori di partenza</button></div>
+  </details>
+  <details class="grp" open><summary>Valori</summary>
+   <div class="seg schede" id="g-out" role="group" aria-label="Formato dei valori"><button data-v="swift">Swift</button><button data-v="css">CSS</button><button data-v="token">Token</button></div>
+   <textarea id="codice" readonly aria-label="Valori" spellcheck="false"></textarea>
+   <div class="azioni"><button class="btn" id="b-copia">Copia</button><button class="btn" id="b-scarica">Scarica</button><button class="btn" id="b-token">Apri token</button><button class="btn" id="b-ripr">Valori di partenza</button></div>
+   <input type="file" id="f-token" accept=".json,application/json" hidden>
    <p class="avviso" id="avviso" role="status"></p>
-  </div>
+  </details>
  </aside>
 </div>
 
@@ -336,6 +371,9 @@ body.trascina .cala{display:grid}
    <dt>testo</dt><dd>Una riga di spiegazione.</dd>
    <dt>campo</dt><dd>Campo di ricerca con il testo già scritto, o «Etichetta = valore» per un modulo.</dd>
    <dt>scelta</dt><dd>Opzioni divise da |, la prima già scelta.</dd>
+   <dt>interruttore</dt><dd>«Etichetta = sì» oppure «= no»: un interruttore acceso o spento.</dd>
+   <dt>menu</dt><dd>«Etichetta = voce | voce», menu a comparsa con la prima voce scelta.</dd>
+   <dt>spunta</dt><dd>Caselle da spuntare divise da |. Con * davanti è già spuntata.</dd>
    <dt>elenco</dt><dd>«Titolo: voce | voce». Fra parentesi alla fine di una voce il dato a destra.</dd>
    <dt>griglia</dt><dd>«Gruppo (dato): quante bn» oppure «colore». Righe di fila fanno un'unica griglia con la selezione del Finder.</dd>
    <dt>correggi</dt><dd>Aggiunge alle foto il pulsante per toglierle, anche con ⌫.</dd>
@@ -663,7 +701,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
 const ES=[$("#es0").textContent.trim(),$("#es1").textContent.trim()];
 
 /* ── lettura del PERCORSO.md ── */
-const BLOCCHI=new Set(["titolo","nome","testo","campo","scelta","elenco","griglia","correggi","striscia","avanzamento","avviso","pulsanti","scelte"]);
+const BLOCCHI=new Set(["titolo","nome","testo","campo","scelta","interruttore","menu","spunta","elenco","griglia","correggi","striscia","avanzamento","avviso","pulsanti","scelte"]);
 function leggi(t){const P={titolo:"",problema:"",passi:[],sch:{},avvisi:[]};let sez=null,cur=null,cs=null;
  t.replace(/\r/g,"").split("\n").forEach((r,i)=>{const l=r.trim();let m;if(!l)return;
   if(m=l.match(/^#\s+(.+)/)){P.titolo=m[1];return}
@@ -704,6 +742,7 @@ const grp=v=>{const m=v.match(/^(.*?)(?:\s*\(([^)]*)\))?\s*:\s*(\d+)\s*(\w+)?\s*
 const voce=s=>{const m=s.match(/^(.*?)\s*\(([^)]*)\)\s*$/);return m?[m[1],m[2]]:[s,""]};
 
 /* ── disegno delle schermate ── */
+const SI=/^(sì|si|on|acceso|vero|1)$/i;
 function schermo(n){const s=P.sch[n];
  if(!s||!s.b.length)return `<div class="blocchi stretta"><div class="bozza"><b>${esc(n)}</b>${esc(s?.descr||"Schermata non descritta nel file.")}</div></div>`;
  const corr=s.b.find(b=>b.k==="correggi");const vis=[];let h="",apri=false,g=0,stretta=!s.b.some(b=>["griglia","striscia","scelte"].includes(b.k));
@@ -712,14 +751,19 @@ function schermo(n){const s=P.sch[n];
   if(b.k!=="griglia")chiudi();
   if(b.k==="titolo")h+=`<h2 class="bt" data-tit="${esc(v)}"></h2>`;
   else if(b.k==="testo")h+=`<p class="sotto2" data-tit="${esc(v)}"></p>`;
-  else if(b.k==="nome")h+=`<div class="racc-t"><input data-campo="${key}" value="${esc(S.campi[key]??v)}" aria-label="Nome"></div>`;
-  else if((b.k==="campo"||b.k==="scelta")&&/^[^|]*?\s=/.test(v)){const m=v.match(/^(.*?)\s*=\s*(.*)$/);
+  else if(b.k==="nome")h+=`<div class="racc-t"><input data-campo="${esc(key)}" value="${esc(S.campi[key]??v)}" aria-label="Nome"></div>`;
+  else if(["campo","scelta","interruttore","menu"].includes(b.k)&&/^[^|]*?\s=/.test(v)){const m=v.match(/^(.*?)\s*=\s*(.*)$/);
    if(h.endsWith("</div><!--mod-->"))h=h.slice(0,-"</div><!--mod-->".length);else h+=`<div class="mod">`;
-   if(b.k==="campo")h+=`<label for="c-${j}">${esc(m[1])}</label><input id="c-${j}" data-campo="${key}" value="${esc(S.campi[key]??m[2])}"></div><!--mod-->`;
-   else{const o=m[2].split(/\s*\|\s*/),sel=S.seg[key]??0;h+=`<span class="lb">${esc(m[1])}</span><div class="modo" role="group" aria-label="${esc(m[1])}">${o.map((x,k)=>`<button data-seg="${key}" data-k="${k}" aria-pressed="${k===sel}">${esc(x)}</button>`).join("")}</div></div><!--mod-->`}}
+   if(b.k==="campo")h+=`<label for="c-${j}">${esc(m[1])}</label><input id="c-${j}" data-campo="${esc(key)}" value="${esc(S.campi[key]??m[2])}"></div><!--mod-->`;
+   else if(b.k==="interruttore")h+=`<label for="c-${j}">${esc(m[1])}</label><input type="checkbox" role="switch" class="int" id="c-${j}" data-campo="${esc(key)}"${(S.campi[key]??SI.test(m[2]))?" checked":""}></div><!--mod-->`;
+   else if(b.k==="menu"){const o=m[2].split(/\s*\|\s*/),sel=S.campi[key]??o[0];h+=`<label for="c-${j}">${esc(m[1])}</label><select id="c-${j}" data-campo="${esc(key)}">${o.map(x=>`<option${x===sel?" selected":""}>${esc(x)}</option>`).join("")}</select></div><!--mod-->`}
+   else{const o=m[2].split(/\s*\|\s*/),sel=S.seg[key]??0;h+=`<span class="lb">${esc(m[1])}</span><div class="modo" role="group" aria-label="${esc(m[1])}">${o.map((x,k)=>`<button data-seg="${esc(key)}" data-k="${k}" aria-pressed="${k===sel}">${esc(x)}</button>`).join("")}</div></div><!--mod-->`}}
   else if(b.k==="campo"){
-   h+=`<label class="campo">${ico("cerca")}<input data-campo="${key}" data-cerca value="${esc(S.campi[key]??v)}" aria-label="Cerca" autocomplete="off"></label>`}
-  else if(b.k==="scelta"){const o=v.split(/\s*\|\s*/),sel=S.seg[key]??0;h+=`<div class="modo" role="group">${o.map((x,k)=>`<button data-seg="${key}" data-k="${k}" aria-pressed="${k===sel}">${esc(x)}</button>`).join("")}</div>`}
+   h+=`<label class="campo">${ico("cerca")}<input data-campo="${esc(key)}" data-cerca value="${esc(S.campi[key]??v)}" aria-label="Cerca" autocomplete="off"></label>`}
+  else if(b.k==="scelta"){const o=v.split(/\s*\|\s*/),sel=S.seg[key]??0;h+=`<div class="modo" role="group">${o.map((x,k)=>`<button data-seg="${esc(key)}" data-k="${k}" aria-pressed="${k===sel}">${esc(x)}</button>`).join("")}</div>`}
+  else if(b.k==="interruttore")h+=`<label class="riga-int"><input type="checkbox" role="switch" class="int" data-campo="${esc(key)}"${S.campi[key]?" checked":""}>${esc(v)}</label>`;
+  else if(b.k==="menu"){const o=v.split(/\s*\|\s*/),sel=S.campi[key]??o[0];h+=`<select data-campo="${esc(key)}" aria-label="${esc(o[0])}">${o.map(x=>`<option${x===sel?" selected":""}>${esc(x)}</option>`).join("")}</select>`}
+  else if(b.k==="spunta")h+=`<div class="spunte">${v.split(/\s*\|\s*/).map((x,k)=>{const kk=key+"/"+k,on=S.campi[kk]??x.startsWith("*");return `<label><input type="checkbox" data-campo="${esc(kk)}"${on?" checked":""}>${esc(x.replace(/^\*\s*/,""))}</label>`}).join("")}</div>`;
   else if(b.k==="elenco"){const m=v.match(/^([^|:]+):\s*(.*)$/),tit=m?m[1]:"",vv=(m?m[2]:v).split(/\s*\|\s*/);
    h+=`<div class="elenco">${tit?`<h3>${esc(tit)}</h3>`:""}${vv.map(x=>{const[a,d]=voce(x);return `<button data-tocca="${esc(a)}">${ico("riga")}${esc(a)}${d?`<small>${esc(d)}</small>`:""}</button>`}).join("")}</div>`}
   else if(b.k==="griglia"){const gr=grp(v);if(!apri){h+=`<div class="ris" role="listbox" aria-multiselectable="true" aria-label="Foto">`;apri=true}
@@ -728,7 +772,7 @@ function schermo(n){const s=P.sch[n];
     `<div class="mi${S.scelte.has(f.id)?" scelta":""}" role="option" tabindex="-1" aria-selected="${S.scelte.has(f.id)}" aria-label="Foto ${f.lab} di ${esc(gr.nome)}" data-id="${f.id}" style="${foto(f.seed,f.bn,f.h)}">${corr?`<button class="togli" data-togli aria-label="${esc(corr.v)}: togli">${ico("meno")}${esc(corr.v)}</button>`:""}<span class="spunta">${ico("spunta")}</span><span class="lab">${f.lab}</span></div>`).join("")}</div></section>`}
   else if(b.k==="striscia"){const cc=v.split(/\s*\|\s*/).map(x=>+x||1),tot=cc.reduce((a,c)=>a+c,0);
    if(!S.tagli[key]){S.tagli[key]=new Set();let a=0;cc.slice(0,-1).forEach(c=>{a+=c;S.tagli[key].add(a)})}
-   const tg=S.tagli[key];let x="";for(let k=0;k<tot;k++){if(k>0)x+=`<button class="tg${tg.has(k)?" si":""}" data-taglio="${key}" data-k="${k}" aria-label="${tg.has(k)?"Togli il taglio":"Taglia qui"} prima della foto ${k+1}" aria-pressed="${tg.has(k)}"></button>`;
+   const tg=S.tagli[key];let x="";for(let k=0;k<tot;k++){if(k>0)x+=`<button class="tg${tg.has(k)?" si":""}" data-taglio="${esc(key)}" data-k="${k}" aria-label="${tg.has(k)?"Togli il taglio":"Taglia qui"} prima della foto ${k+1}" aria-pressed="${tg.has(k)}"></button>`;
     x+=`<div class="fo" style="${foto(hash(key)+k*13,false,(hash(key)+Math.floor(k/4)*40)%360)}"><span>${k+1}</span></div>`}
    h+=`<div class="str">${x}</div>`}
   else if(b.k==="avanzamento"){h+=`<div class="avz">${v.split(/\s*\|\s*/).map(x=>{const m=x.match(/^(.*?):\s*(\d+)/);const[a,p]=m?[m[1],Math.min(+m[2],100)]:[x,0];return `<span>${esc(a)}</span><span class="barra-p"><i data-p="${p}"></i></span><output>${p}%</output>`}).join("")}</div>`}
@@ -779,7 +823,7 @@ fin.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return
  if(t.dataset.togli!==undefined){const m=t.closest(".mi");S.scelte.clear();S.scelte.add(m.dataset.id);return togliScelte()}
  if(t.dataset.tocca!==undefined)return toast(`«${t.dataset.tocca}»: nella prova non fa nulla.`);
 });
-fin.addEventListener("input",e=>{const k=e.target.dataset.campo;if(k){S.campi[k]=e.target.value;if(e.target.dataset.cerca!==undefined)$("#cerca-tb-t").textContent=e.target.value}});
+fin.addEventListener("input",e=>{const k=e.target.dataset.campo;if(k){S.campi[k]=e.target.type==="checkbox"?e.target.checked:e.target.value;if(e.target.dataset.cerca!==undefined)$("#cerca-tb-t").textContent=e.target.value}});
 fin.addEventListener("keydown",e=>{if(e.target.dataset.cerca!==undefined&&e.key==="Enter"&&e.target.value.trim())vai(S.i+1)});
 $("#b-da-capo").onclick=()=>{azzera();mostra()};
 
@@ -830,28 +874,73 @@ vista.addEventListener("keydown",e=>{const m=e.target.closest(".ris .mi");if(!m)
  fuoco(n);sync()});
 
 /* ── pannello ── */
-const CURVE={decisa:{css:"cubic-bezier(.23,1,.32,1)",swift:d=>`Animation.timingCurve(0.23, 1, 0.32, 1, duration: ${d})`},
- morbida:{css:"cubic-bezier(.45,0,.2,1)",swift:d=>`Animation.easeInOut(duration: ${d})`},
- molla:{css:"cubic-bezier(.34,1.36,.64,1)",swift:d=>`Animation.spring(response: ${d}, dampingFraction: 0.75)`}};
+const CURVE={decisa:{css:"cubic-bezier(.23,1,.32,1)",bz:[.23,1,.32,1],swift:d=>`Animation.timingCurve(0.23, 1, 0.32, 1, duration: ${d})`},
+ morbida:{css:"cubic-bezier(.45,0,.2,1)",bz:[.45,0,.2,1],swift:d=>`Animation.easeInOut(duration: ${d})`},
+ molla:{css:"cubic-bezier(.34,1.36,.64,1)",bz:[.34,1.36,.64,1],swift:d=>`Animation.spring(response: ${d}, dampingFraction: 0.75)`}};
 const BTN={small:[20,12],regular:[24,13],large:[30,14]},ICO={small:12,medium:15,large:19};
 const ACC=[["Blu di sistema","#0a7aff"],["Ocra","#b07d12"],["Verde","#2f8a55"],["Viola","#7a52b3"],["Grafite","#5f6368"]];
-const PARTENZA={u:4,r:6,t:150,btn:"regular",ico:"medium",acc:"#0a7aff",asp:"chiaro",d:300,curva:"decisa",rid:false};
+const PARTENZA={u:4,r:6,t:150,btn:"regular",ico:"medium",acc:"#0a7aff",asp:"chiaro",d:300,curva:"decisa",rid:false,stile:"rifinito",out:"swift"};
+const LIMITI={u:[2,8],r:[0,14],t:[90,240],d:[100,700]};
+/* valori che arrivano da fuori (token, memoria del browser): si tengono solo quelli validi */
+function pulisci(o){const v={};if(!o||typeof o!=="object")return v;
+ Object.entries(LIMITI).forEach(([k,[a,b]])=>{const n=parseFloat(o[k]);if(Number.isFinite(n))v[k]=Math.min(b,Math.max(a,Math.round(n)))});
+ if(typeof o.acc==="string"&&/^#[0-9a-f]{6}$/i.test(o.acc))v.acc=o.acc.toLowerCase();
+ [["btn",BTN],["ico",ICO],["curva",CURVE]].forEach(([k,m])=>{if(Object.hasOwn(m,o[k]))v[k]=o[k]});
+ if(["chiaro","scuro"].includes(o.asp))v.asp=o.asp;if(["rifinito","bozza"].includes(o.stile))v.stile=o.stile;if(["swift","css","token"].includes(o.out))v.out=o.out;
+ if(typeof o.rid==="boolean")v.rid=o.rid;return v}
 const chiave=()=>"pannello-"+(P?.titolo||"app");
-function valori(){const v={...PARTENZA};try{Object.assign(v,JSON.parse(localStorage.getItem(chiave())||localStorage.getItem("pannello-fototag")&&P?.titolo==="FotoTag"&&localStorage.getItem("pannello-fototag")||"{}"))}catch(_){}
+function valori(){const v={...PARTENZA};try{Object.assign(v,pulisci(JSON.parse(localStorage.getItem(chiave())||localStorage.getItem("pannello-fototag")&&P?.titolo==="FotoTag"&&localStorage.getItem("pannello-fototag")||"{}")))}catch(_){}
  if(matchMedia("(prefers-reduced-motion: reduce)").matches)v.rid=true;return v}
 let T={...PARTENZA};
-$("#g-acc").innerHTML=ACC.map(([n,c])=>`<button data-v="${c}" style="--c:${c}" aria-label="${n}" title="${n}"></button>`).join("");
+$("#g-acc").innerHTML=ACC.map(([n,c])=>`<button data-v="${c}" style="--c:${c}" aria-label="${n}" title="${n}"></button>`).join("")+`<input type="color" id="v-acc" aria-label="Altro colore" title="Altro colore">`;
 function applica(){const s=fin.style,[bh,bf]=BTN[T.btn];
  s.setProperty("--u",T.u+"px");s.setProperty("--r",T.r+"px");s.setProperty("--thumb",T.t+"px");
  s.setProperty("--btn-h",bh+"px");s.setProperty("--btn-f",bf+"px");s.setProperty("--ico",ICO[T.ico]+"px");s.setProperty("--acc",T.acc);
- s.setProperty("--dur",(T.rid?0:T.d)+"ms");s.setProperty("--curva",CURVE[T.curva].css);fin.dataset.aspetto=T.asp;
+ s.setProperty("--dur",(T.rid?0:T.d)+"ms");s.setProperty("--curva",CURVE[T.curva].css);fin.dataset.aspetto=T.asp;fin.dataset.stile=T.stile;
  const sp=[T.u,T.u*2,T.u*3,T.u*5];
- $("#v-u").value=T.u;$("#o-u").textContent=T.u+" pt";$("#s-u").textContent=`minimo ${sp[0]} · piccolo ${sp[1]} · medio ${sp[2]} · grande ${sp[3]}`;
- $("#v-r").value=T.r;$("#o-r").textContent=T.r+" pt";$("#v-t").value=T.t;$("#o-t").textContent=T.t+" pt";
- $("#v-d").value=T.d;$("#o-d").textContent=(T.d/1000).toFixed(2).replace(".",",")+" s";$("#v-rid").checked=T.rid;
- [["#g-btn","btn"],["#g-ico","ico"],["#g-acc","acc"],["#g-asp","asp"],["#g-cur","curva"]].forEach(([g,k])=>document.querySelectorAll(g+" button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===T[k])));
+ $("#v-u").value=$("#n-u").value=T.u;$("#s-u").textContent=`minimo ${sp[0]} · piccolo ${sp[1]} · medio ${sp[2]} · grande ${sp[3]}`;
+ $("#v-r").value=$("#n-r").value=T.r;$("#v-t").value=$("#n-t").value=T.t;
+ $("#v-d").value=$("#n-d").value=T.d;$("#v-rid").checked=T.rid;
+ const altro=$("#v-acc"),proprio=!ACC.some(a=>a[1]===T.acc);altro.value=T.acc;altro.classList.toggle("su",proprio);altro.style.setProperty("--c",T.acc);
+ [["#g-btn","btn"],["#g-ico","ico"],["#g-acc","acc"],["#g-asp","asp"],["#g-sti","stile"],["#g-cur","curva"],["#g-out","out"]].forEach(([g,k])=>document.querySelectorAll(g+" button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===T[k])));
  codice();try{localStorage.setItem(chiave(),JSON.stringify(T))}catch(_){}}
+const FILE={swift:"Theme.swift",css:"tema.css",token:"tokens.json"};
+/* i token nel formato DTCG (Design Tokens), quello che legge Style Dictionary; in $extensions le scelte del pannello, per riaprirle */
+function token(){const sp=[T.u,T.u*2,T.u*3,T.u*5],px=v=>({$type:"dimension",$value:v+"px"}),est={};Object.keys(PARTENZA).forEach(k=>{if(k!=="out"&&k!=="stile")est[k]=T[k]});
+ return {$description:`${P?.titolo||"App"}: valori scelti col pannello della prova guidata`,
+  spazio:{minimo:px(sp[0]),piccolo:px(sp[1]),medio:px(sp[2]),grande:px(sp[3])},raggio:px(T.r),miniatura:px(T.t),
+  pulsanti:{altezza:px(BTN[T.btn][0]),testo:px(BTN[T.btn][1])},icone:px(ICO[T.ico]),
+  colore:{accento:{$type:"color",$value:T.acc}},
+  movimento:{passo:{$type:"transition",$value:{duration:T.d+"ms",delay:"0ms",timingFunction:CURVE[T.curva].bz}}},
+  $extensions:{"strumento-disegno-app":est}}}
+/* prima le scelte del pannello in $extensions, poi i token standard sopra: un $value cambiato a mano vince */
+function daToken(j){const e=pulisci(j?.$extensions?.["strumento-disegno-app"]);
+ const px=x=>{const m=String(x?.$value??"").match(/^\s*(-?[\d.]+)\s*(px|rem|em)?\s*$/);return m?+m[1]*(m[2]&&m[2]!=="px"?16:1):NaN};
+ const ms=x=>{const m=String(x??"").match(/^\s*([\d.]+)\s*(ms|s)?\s*$/);return m?+m[1]*(m[2]==="s"?1000:1):NaN};
+ return Object.assign(e,pulisci({u:px(j?.spazio?.minimo),r:px(j?.raggio),t:px(j?.miniatura),acc:j?.colore?.accento?.$value,d:ms(j?.movimento?.passo?.$value?.duration)}))}
 function codice(){const sp=[T.u,T.u*2,T.u*3,T.u*5],d=(T.d/1000).toFixed(2),nome=ACC.find(a=>a[1]===T.acc)?.[0]||T.acc;
+ $("#codice").setAttribute("aria-label",`Valori, ${FILE[T.out]}`);$("#b-scarica").textContent=`Scarica ${FILE[T.out]}`;
+ if(T.out==="token"){$("#codice").value=JSON.stringify(token(),null,2);return}
+ if(T.out==="css"){const[bh,bf]=BTN[T.btn];$("#codice").value=`/* ${(P?.titolo||"App").replaceAll("*/","* /")}: valori scelti col pannello.
+   Unico posto per misure e movimento: nei fogli var(--spazio-medio), mai un numero. */
+:root {
+  --spazio-minimo: ${sp[0]}px;
+  --spazio-piccolo: ${sp[1]}px;
+  --spazio-medio: ${sp[2]}px;
+  --spazio-grande: ${sp[3]}px;
+  --raggio: ${T.r}px;
+  --miniatura: ${T.t}px;
+  --pulsanti-altezza: ${bh}px;
+  --pulsanti-testo: ${bf}px;
+  --icone: ${ICO[T.ico]}px;
+  --accento: ${T.acc}; /* ${nome} */
+  --passo-durata: ${T.d}ms;
+  --passo-curva: ${CURVE[T.curva].css};
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --passo-durata: 0ms; }
+}`;return}
  $("#codice").value=`import SwiftUI
 
 /// ${P?.titolo||"App"}: valori scelti col pannello. Unico posto per
@@ -876,16 +965,26 @@ enum Movimento {
     static let passo = ${CURVE[T.curva].swift(d)}
 }`}
 const pan=$("#pannello");
-pan.addEventListener("input",e=>{const id=e.target.id;if(id==="v-u")T.u=+e.target.value;if(id==="v-r")T.r=+e.target.value;if(id==="v-t")T.t=+e.target.value;if(id==="v-d")T.d=+e.target.value;if(id==="v-rid")T.rid=e.target.checked;applica()});
+/* cursore e numero accanto, come in Tweakpane: il numero si scrive, e a fine scrittura torna nei limiti */
+pan.addEventListener("input",e=>{const id=e.target.id,k=id.slice(2);
+ if(LIMITI[k]){const n=+e.target.value,[a,b]=LIMITI[k];if(e.target.value===""||n<a||n>b)return;T[k]=n}
+ else if(id==="v-rid")T.rid=e.target.checked;else if(id==="v-acc")T.acc=e.target.value;else return;applica()});
+pan.addEventListener("change",e=>{if(!e.target.matches(".num input"))return;const v=pulisci({[e.target.id.slice(2)]:e.target.value});Object.assign(T,v);applica()});
 pan.addEventListener("click",e=>{const b=e.target.closest("button[data-v]");if(!b)return;
- const k={"g-btn":"btn","g-ico":"ico","g-acc":"acc","g-asp":"asp","g-cur":"curva"}[b.parentElement.id];T[k]=b.dataset.v;applica();if(k==="curva"||k==="asp")entra(vista,1)});
-$("#b-ripr").onclick=()=>{T={...PARTENZA};applica();$("#avviso").textContent="Tornati i valori di partenza."};
+ const k={"g-btn":"btn","g-ico":"ico","g-acc":"acc","g-asp":"asp","g-sti":"stile","g-cur":"curva","g-out":"out"}[b.parentElement.id];T[k]=b.dataset.v;applica();if(k==="curva"||k==="asp")entra(vista,1)});
+$("#b-ripr").onclick=()=>{T={...PARTENZA,out:T.out};applica();$("#avviso").textContent="Tornati i valori di partenza."};
+$("#b-scarica").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([$("#codice").value],{type:"text/plain"}));a.download=FILE[T.out];a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);$("#avviso").textContent=`Scaricato ${FILE[T.out]}.`};
+function apriToken(testo){let j;try{j=JSON.parse(testo)}catch(_){$("#avviso").textContent="Il file non è un JSON valido.";return}
+ const v=daToken(j);if(!Object.keys(v).length){$("#avviso").textContent="Nel file non ci sono token che conosco.";return}
+ Object.assign(T,v);applica();$("#avviso").textContent=`Aperti ${Object.keys(v).length} valori dai token.`}
+$("#b-token").onclick=()=>$("#f-token").click();
+$("#f-token").onchange=e=>{const f=e.target.files[0];if(f)f.text().then(apriToken);e.target.value=""};
 $("#b-copia").onclick=async()=>{const ta=$("#codice");try{await navigator.clipboard.writeText(ta.value);$("#avviso").textContent="Copiato."}catch(_){ta.focus();ta.select();$("#avviso").textContent="Selezionato: copia con ⌘C."}};
 
 /* ── file, formato, esempi ── */
 const dlg=$("#d-formato");$("#b-formato").onclick=()=>dlg.showModal();$("#d-chiudi").onclick=()=>dlg.close();
 dlg.addEventListener("click",e=>{const b=e.target.closest("[data-esempio]");if(b){dlg.close();try{localStorage.removeItem("prova-guidata-file")}catch(_){}carica(ES[+b.dataset.esempio])}});
-const leggiFile=f=>f&&f.text().then(t=>carica(t,true));
+const leggiFile=f=>f&&f.text().then(t=>/\.json$/i.test(f.name)?apriToken(t):carica(t,true));
 $("#file").onchange=e=>{leggiFile(e.target.files[0]);e.target.value=""};
 let cnt=0;addEventListener("dragenter",e=>{if(e.dataTransfer?.types.includes("Files")){cnt++;document.body.classList.add("trascina")}});
 addEventListener("dragleave",()=>{if(--cnt<=0){cnt=0;document.body.classList.remove("trascina")}});
