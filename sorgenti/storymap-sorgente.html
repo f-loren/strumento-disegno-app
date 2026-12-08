@@ -94,7 +94,10 @@ main{position:relative;flex:1;min-height:0;overflow:auto;background:var(--carta)
 .corpo>main{flex:1;min-width:0}
 .editor{flex:none;width:min(440px,42vw);display:flex;flex-direction:column;border-right:1px solid var(--linea);background:var(--velo)}
 .editor textarea{flex:1;min-height:0;resize:none;border:0;margin:0;padding:14px 16px 24px;background:none;color:var(--nero);font:13.5px/1.6 ui-monospace,"SF Mono",Menlo,monospace;tab-size:2;white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;outline:none;border-radius:0}
-.editor textarea:focus-visible{outline:none;box-shadow:inset 3px 0 0 var(--blu)}
+.editor textarea{caret-color:var(--blu);scrollbar-color:var(--bordo) transparent}
+.editor textarea:focus-visible{outline:none;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--blu) 35%,transparent)}
+.editor textarea::selection{background:color-mix(in srgb,var(--blu) 25%,transparent)}
+main{scrollbar-color:var(--bordo) transparent}
 .editor .piede{flex:none;display:flex;align-items:center;gap:8px;min-height:48px;padding:6px 8px 6px 16px;border-top:1px solid var(--linea);font-size:13.5px;color:var(--piano)}
 .editor .piede span{margin-right:auto}
 .editor .piede .manca{color:var(--rosso)}
