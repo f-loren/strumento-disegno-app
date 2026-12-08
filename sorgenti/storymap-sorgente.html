@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Story map da PERCORSO.md</title>
+<meta name="claude:search" content="Strumento che disegna la story map di un'app da un file di testo PERCORSO.md: passi in fila raggruppati per posto, sopra il perché (parole e vincoli), sotto il prodotto (schermate, decisioni, punti aperti). Si trascina o si incolla il file; segnala gli avvisi del file. Esempi FotoOrdina e FotoTag.">
+<style>
+@font-face{font-family:Jost;src:url(data:font/woff2;base64,__JOST__) format("woff2");font-weight:100 900;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215}
+@font-face{font-family:Jost;src:url(data:font/woff2;base64,__JOSTX__) format("woff2");font-weight:100 900;unicode-range:U+0100-024F,U+1E00-1EFF,U+2020,U+20A0-20AB,U+20AD-20CF,U+2C60-2C7F,U+A720-A7FF}
+:root{color-scheme:light dark;
+ --carta:light-dark(#fcfbf9,#1b1a18);--nero:light-dark(#33322f,#ecebe6);--piano:light-dark(#6b6a66,#a3a19a);--linea:light-dark(#e4e1d9,#33312d);--bordo:light-dark(#cfccc2,#4a4842);--punti:light-dark(#dedbd2,#2c2a27);--velo:light-dark(#f3f1ea,#26241f);--velo-2:light-dark(#eae7df,#141311);
+ --ocra:light-dark(#9a6a00,#e0b252);--grigio:light-dark(#6b6a66,#a9a79f);--blu:light-dark(#2f5fa8,#86aef0);--viola:light-dark(#6a4c9c,#b9a0e6);--verde:light-dark(#2f7a4f,#7cc79b);--rosso:light-dark(#b3412b,#f08f78);
+ --f-ocra:light-dark(#f6f0e2,#2e2818);--f-grigio:light-dark(#eeece6,#272623);--f-blu:light-dark(#e9ecf3,#1c2433);--f-viola:light-dark(#eee9f5,#2a2236);--f-verde:light-dark(#e8efe8,#1b2a21);--f-rosso:light-dark(#f5e3df,#36201b);
+ --l0:light-dark(#e3e8f2,#202838);--l1:light-dark(#e6ede6,#1d2a22);--l2:light-dark(#f2ebdc,#2d271b);--l3:light-dark(#efe6ee,#2b2029);
+ --esce:cubic-bezier(.16,1,.3,1);--molla:cubic-bezier(.2,.8,.2,1);--ombra-s:0 1px 3px rgb(0 0 0/.07);--ombra:0 1px 2px rgb(0 0 0/.05),0 14px 34px -14px rgb(0 0 0/.28)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+.t-parola{--c:var(--ocra);--f:var(--f-ocra)}.t-vincolo{--c:var(--grigio);--f:var(--f-grigio)}.t-passo{--c:var(--blu);--f:var(--f-blu)}.t-domanda{--c:var(--viola);--f:var(--f-viola)}.t-schermata{--c:var(--verde);--f:var(--f-verde)}.t-decisione{--c:var(--rosso);--f:var(--f-rosso)}.t-aperto{--c:var(--rosso);--f:var(--carta)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{display:flex;flex-direction:column;background:var(--carta);color:var(--nero);font:400 16px/1.4 Jost,-apple-system,BlinkMacSystemFont,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
+::selection{background:color-mix(in srgb,var(--blu) 22%,transparent)}
+h1,h2,h3,p{margin:0}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
+:focus-visible{outline:2px solid var(--nero);outline-offset:2px;border-radius:8px}
+.ms{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.mono{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:.86em}
+.barra{flex:none;display:flex;align-items:center;gap:8px;min-height:60px;padding:8px 12px 8px 18px;border-bottom:1px solid var(--linea);background:var(--carta);flex-wrap:wrap;z-index:5}
+.titolo{display:flex;flex-direction:column;margin-right:auto;line-height:1.25}
+.titolo h1{font-size:20px;font-weight:400}
+.titolo p{font-size:14.5px;color:var(--piano)}
+.btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 15px;border-radius:999px;font-weight:500;white-space:nowrap;transition:transform .1s var(--molla),background-color .15s}
+.btn:active{transform:scale(.97)}
+.btn.pieno{background:var(--nero);color:var(--carta)}
+.btn.chiaro{border:1px solid var(--bordo);font-weight:400}
+.btn.avv{color:var(--rosso);border-color:color-mix(in srgb,var(--rosso) 45%,transparent)}
+.btn .ms{width:15px;height:15px}
+@media(hover:hover) and (pointer:fine){.btn.pieno:hover{background:color-mix(in srgb,var(--nero) 85%,var(--carta))}.btn.chiaro:hover{background:var(--velo)}}
+main{position:relative;flex:1;min-height:0;overflow:auto;background:var(--carta) radial-gradient(var(--punti) 1px,transparent 1px) 0 0/22px 22px}
+@keyframes compare{from{opacity:0;transform:translateY(6px)}}
+@keyframes entra{from{opacity:0;transform:translateY(8px)}}
+.sc{border-radius:10px;background:var(--f);box-shadow:var(--ombra-s);padding:8px 11px 9px;display:flex;flex-direction:column;gap:2px;border:1.5px solid transparent}
+.t-aperto.sc{border:1.5px dashed color-mix(in srgb,var(--rosso) 60%,transparent);box-shadow:none}
+.sc .ti{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--c);font-weight:500}
+.sc .ti i{width:8px;height:8px;border-radius:4px;background:var(--c);flex:none}
+.t-aperto .ti i{background:none;border:1.5px dashed var(--c)}
+.t-domanda .ti i{border-radius:1px;transform:rotate(45deg) scale(.9)}
+.sc .ti small{margin-left:auto;color:var(--piano);font-weight:400}
+.sc .tx{font-size:15px;line-height:1.38;overflow-wrap:anywhere}
+.sc .d{font-size:14px;color:var(--piano);line-height:1.4;margin-top:2px}
+.sc .dietro{font-size:13.5px;color:var(--piano);margin-top:6px;padding-top:6px;border-top:1px solid color-mix(in srgb,var(--c) 22%,transparent)}
+.sc .manca{color:var(--rosso)}
+.entra .sc{animation:compare .4s var(--esce) both}
+.entra .sc:nth-child(2){animation-delay:.04s}.entra .sc:nth-child(3){animation-delay:.08s}.entra .sc:nth-child(n+4){animation-delay:.12s}
+.conti{display:flex;flex-wrap:wrap;gap:4px}
+.conti span{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 7px;border-radius:11px;background:var(--f);font-size:12.5px;color:var(--c)}
+.conti span i{width:6px;height:6px;border-radius:3px;background:var(--c)}
+.conti .t-aperto{border:1px dashed color-mix(in srgb,var(--rosso) 60%,transparent)}
+.sm{display:grid;gap:10px;padding:16px 16px 28px;width:max-content;transition:grid-template-columns .45s var(--esce);animation:entra .35s var(--esce)}
+.sm .rl{position:sticky;left:0;z-index:3;align-self:stretch;display:flex;flex-direction:column;padding:8px 10px 0 2px;font-size:14px;color:var(--piano);background:linear-gradient(90deg,var(--carta) 80%,transparent)}
+.sm .rl b{font-weight:500;color:var(--nero);font-size:15px}
+.band{height:30px;display:flex;align-items:center;padding:0 10px;font-size:14px;font-weight:500;white-space:nowrap;overflow:visible}
+.band.l0{background:var(--l0)}.band.l1{background:var(--l1)}.band.l2{background:var(--l2)}.band.l3{background:var(--l3)}
+.band.primo{border-radius:8px 0 0 8px}.band.ultimo{border-radius:0 8px 8px 0}.band.primo.ultimo{border-radius:8px}
+.band:not(.primo){color:transparent}
+.cella{display:flex;flex-direction:column;gap:6px;padding:6px;border-radius:12px;cursor:pointer;transition:background .2s}
+.cella.su{background:color-mix(in srgb,var(--blu) 6%,transparent)}
+.cella:not(.su):hover{background:var(--velo)}
+.spina{position:relative;align-self:start}
+.spina .sc{min-height:62px;cursor:pointer;transition:border-color .2s,box-shadow .2s}
+.spina .sc.su{border-color:var(--nero);box-shadow:var(--ombra)}
+.spina:not(:last-child)::after{content:"";position:absolute;right:-11px;top:31px;width:12px;height:1.5px;background:var(--bordo)}
+.vuoto{font-size:13px;color:var(--piano);padding:2px 4px}
+/* pannelli */
+.velo{position:fixed;inset:0;z-index:10;background:rgb(30 29 27/.35);opacity:0;pointer-events:none;transition:opacity .25s}
+.velo.on{opacity:1;pointer-events:auto}
+.pannello{position:fixed;z-index:11;top:0;right:0;bottom:0;width:min(460px,100%);background:var(--carta);box-shadow:var(--ombra);padding:16px 20px 24px;overflow-y:auto;transform:translateX(102%);transition:transform .4s var(--esce);display:flex;flex-direction:column;gap:12px}
+.pannello.on{transform:none}
+.pannello header{display:flex;align-items:center;gap:8px}
+.pannello h2{font-size:22px;font-weight:400;margin-right:auto}
+.pannello h3{font-size:14.5px;font-weight:500;margin-top:6px}
+.pannello p,.pannello li{font-size:15px;line-height:1.5}
+.pannello ul{margin:0;padding-left:1.1em}
+.pannello pre{margin:0;padding:12px 14px;border-radius:10px;background:var(--velo);font:13px/1.5 ui-monospace,"SF Mono",Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.pannello code{font:13.5px ui-monospace,"SF Mono",Menlo,monospace;background:var(--velo);padding:1px 5px;border-radius:5px}
+.avvisi li{margin:4px 0}
+.ib{display:grid;place-items:center;width:40px;height:40px;border-radius:20px;color:var(--piano)}
+.ib:hover{background:var(--velo);color:var(--nero)}
+.cala{position:fixed;inset:12px;z-index:20;border:2px dashed var(--nero);border-radius:20px;background:color-mix(in srgb,var(--carta) 88%,transparent);display:grid;place-items:center;font-size:22px;opacity:0;pointer-events:none;transition:opacity .15s}
+.cala.on{opacity:1}
+.avviso{position:fixed;left:50%;bottom:22px;translate:-50% 0;z-index:25;padding:10px 18px;border-radius:999px;background:var(--nero);color:var(--carta);font-size:15px;box-shadow:var(--ombra);animation:sale .3s var(--esce)}
+@keyframes sale{from{transform:translateY(16px);opacity:0}}
+[hidden]{display:none!important}
+@media(max-width:760px){.sm .rl{font-size:12.5px;padding-right:6px}.sm .rl b{font-size:14px}.barra{padding:8px 10px}.btn span{display:none}.btn{padding:0 12px}.titolo h1{font-size:18px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="barra">
+<div class="titolo"><h1 id="tit">Story map</h1><p id="prob"></p></div>
+<button class="btn chiaro avv" id="b-avv" hidden></button>
+<button class="btn chiaro" id="b-apri"><svg class="ms" viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/></svg><span>Apri un file</span></button>
+<button class="btn chiaro" id="b-formato">Formato</button>
+<button class="btn pieno" id="play"><svg class="ms" viewBox="0 0 24 24"><path d="M7 4v16l13-8z" fill="currentColor" stroke="none"/></svg><span>Riproduci</span></button>
+<input type="file" id="file" accept=".md,.txt,text/markdown,text/plain" hidden>
+</header>
+<main id="main"></main>
+<div class="velo" id="velo"></div>
+<aside class="pannello" id="p-formato" aria-label="Formato del file" hidden>
+<header><h2>Il file PERCORSO.md</h2><button class="ib" data-chiudi aria-label="Chiudi"><svg class="ms" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></header>
+<p>Un file di testo per app, nella cartella del progetto. Lo scrive Claude dalle tue parole; si legge e si corregge anche a mano. Trascinalo su questa pagina, oppure incollane il testo.</p>
+<h3>Com'è fatto</h3>
+<pre># Nome dell'app
+&gt; Il problema in una frase
+
+## Passi
+### Titolo del passo
+- tipo: domanda          (facoltativo: passo o domanda)
+- posto: Mac mini        (i passi vicini con lo stesso posto fanno una fascia)
+- fa: che cosa succede
+- dici: una tua frase    (anche più righe)
+- vincolo: un vincolo    (anche più righe)
+- dietro: che cosa fa l'app senza mostrarlo
+- schermata: Nome schermata
+- decisioni: N53, N57
+- aperto: una domanda ancora aperta
+- ramo: se di altri      (facoltativo: passo che succede solo in un caso)
+
+## Schermate
+- Nome schermata: che cosa mostra
+
+### Altra schermata         (forma lunga, per la prova guidata)
+- descrizione: che cosa mostra
+- titolo: Che cosa cerchi?
+- campo: bianco e nero natura
+
+## Decisioni
+- N53: che cosa si è deciso</pre>
+<h3>Che cosa controlla</h3>
+<ul><li>passi senza posto, senza «fa» o senza una tua frase</li><li>schermate e decisioni citate ma non descritte, o descritte e mai usate</li><li>righe che non riconosce</li></ul>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn chiaro" id="b-mostra">Esempio FotoOrdina</button><button class="btn chiaro" id="b-mostra2">Esempio FotoTag</button></div>
+</aside>
+<aside class="pannello" id="p-avvisi" aria-label="Avvisi" hidden>
+<header><h2>Avvisi del file</h2><button class="ib" data-chiudi aria-label="Chiudi"><svg class="ms" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></header>
+<ul class="avvisi" id="l-avvisi"></ul>
+</aside>
+<div class="cala" id="cala">Lascia qui il file PERCORSO.md</div>
+<script type="text/plain" id="esempio">__ESEMPIO__</script>
+<script type="text/plain" id="esempio2">__ESEMPIO2__</script>
+<script>
+{
+const TIPI={parola:"Le tue parole",vincolo:"Vincolo",passo:"Passo",domanda:"Domanda",schermata:"Schermata",decisione:"Decisione",aperto:"Ancora aperto"};
+const ORDT=["parola","vincolo","schermata","decisione","aperto"];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const CHIAVI={tipo:1,posto:1,fa:1,dici:1,vincolo:1,dietro:1,schermata:1,schermate:1,decisioni:1,decisione:1,aperto:1,ramo:1};
+/* ── lettura del file ── */
+function leggi(testo){
+ const P={titolo:"",problema:"",intro:"",passi:[],schermate:{},decisioni:{},avvisi:[]};
+ let sez=null,cur=null,curS=null;const BL=new Set(["titolo","nome","testo","campo","scelta","elenco","griglia","correggi","striscia","avanzamento","avviso","pulsanti","scelte"]);
+ testo.replace(/\r/g,"").split("\n").forEach((r,i)=>{
+  const n=i+1,l=r.trim();if(!l)return;
+  let m;
+  if(m=l.match(/^#\s+(.+)/)){P.titolo=m[1];return}
+  if(m=l.match(/^>\s*(.+)/)){P.problema=m[1];return}
+  if(m=l.match(/^##\s+(.+)/)){const s=m[1].toLowerCase();sez=s.startsWith("pass")?"passi":s.startsWith("scherm")?"schermate":s.startsWith("decis")?"decisioni":null;if(!sez)P.avvisi.push(`Riga ${n}: sezione «${m[1]}» sconosciuta, la salto`);cur=null;curS=null;return}
+  if((m=l.match(/^###\s+(.+)/))&&sez==="schermate"){curS=m[1].trim();P.schermate[curS]=P.schermate[curS]||"";return}
+  if(m=l.match(/^###\s+(.+)/)){if(sez!=="passi"){P.avvisi.push(`Riga ${n}: il passo «${m[1]}» sta fuori da «## Passi»`);sez="passi"}cur={titolo:m[1],tipo:"passo",posto:"",fa:"",dici:[],vincoli:[],dietro:"",schermate:[],decisioni:[],aperti:[],ramo:"",riga:n};P.passi.push(cur);return}
+  if(m=l.match(/^[-*]\s+([^:]+):\s*(.*)$/)){
+   const k=m[1].trim(),v=m[2].trim(),kl=k.toLowerCase();
+   if(sez==="schermate"){if(curS&&kl==="descrizione"){P.schermate[curS]=v;return}if(curS&&BL.has(kl))return;if(curS){P.avvisi.push(`Riga ${n}: «${k}» non è una riga di schermata che conosco («${curS}»)`);return}P.schermate[k]=v;return}
+   if(sez==="decisioni"){P.decisioni[k.toUpperCase()]=v;return}
+   if(sez==="passi"&&cur){
+    if(!CHIAVI[kl]){P.avvisi.push(`Riga ${n}: «${k}» non è una voce che conosco (passo «${cur.titolo}»)`);return}
+    if(kl==="tipo")cur.tipo=v.toLowerCase().startsWith("dom")?"domanda":"passo";
+    else if(kl==="posto")cur.posto=v;else if(kl==="fa")cur.fa=v;else if(kl==="dietro")cur.dietro=v;else if(kl==="ramo")cur.ramo=v;
+    else if(kl==="dici")cur.dici.push(v.replace(/^[«"]|[»"]$/g,""));else if(kl==="vincolo")cur.vincoli.push(v);else if(kl==="aperto")cur.aperti.push(v);
+    else if(kl==="schermata"||kl==="schermate")cur.schermate.push(...v.split(/\s*;\s*/).filter(Boolean));
+    else cur.decisioni.push(...v.split(/[,;\s]+/).filter(Boolean).map(x=>x.toUpperCase()));
+    return}
+  }
+  if(!sez&&!l.startsWith("-")){P.intro+=(P.intro?" ":"")+l;return}
+  P.avvisi.push(`Riga ${n}: non capisco «${l.slice(0,60)}»`);
+ });
+ /* controlli */
+ const usateS=new Set(),usateD=new Set();
+ P.passi.forEach(p=>{
+  if(!p.posto)P.avvisi.push(`Passo «${p.titolo}»: manca il posto`);
+  if(!p.fa)P.avvisi.push(`Passo «${p.titolo}»: manca «fa», cioè che cosa succede`);
+  if(!p.dici.length)P.avvisi.push(`Passo «${p.titolo}»: nessuna tua frase, da dove nasce?`);
+  p.schermate.forEach(s=>{usateS.add(s);if(!(s in P.schermate))P.avvisi.push(`Schermata «${s}» citata in «${p.titolo}» ma non descritta`)});
+  p.decisioni.forEach(d=>{usateD.add(d);if(!(d in P.decisioni))P.avvisi.push(`Decisione ${d} citata in «${p.titolo}» ma non descritta`)});
+ });
+ Object.keys(P.schermate).forEach(s=>{if(!usateS.has(s))P.avvisi.push(`Schermata «${s}» descritta ma nessun passo la usa`)});
+ Object.keys(P.decisioni).forEach(d=>{if(!usateD.has(d))P.avvisi.push(`Decisione ${d} descritta ma nessun passo la usa`)});
+ if(!P.passi.length)P.avvisi.unshift("Nessun passo trovato: servono «## Passi» e almeno un «### Titolo»");
+ return P;
+}
+/* ── disegno ── */
+const main=document.getElementById("main"),reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+let P=null,sel=0;
+function sch(t,tx,o={}){return `<div class="sc t-${t}"><span class="ti"><i></i>${o.etichetta||TIPI[t]}${o.num?`<small class="mono">${esc(o.num)}</small>`:""}</span><span class="tx">${t==="parola"?`«${esc(tx)}»`:esc(tx)}</span>${o.d?`<span class="d${o.manca?" manca":""}">${esc(o.d)}</span>`:""}${o.dietro?`<span class="dietro">Dietro le quinte: ${esc(o.dietro)}</span>`:""}</div>`}
+const perche=p=>[...p.dici.map(x=>["parola",x]),...p.vincoli.map(x=>["vincolo",x])];
+const prodotto=p=>[...p.schermate.map(x=>["schermata",x]),...p.decisioni.map(x=>["decisione",x]),...p.aperti.map(x=>["aperto",x])];
+function conti(l){const n={};l.forEach(([t])=>n[t]=(n[t]||0)+1);return `<div class="conti">${ORDT.filter(t=>n[t]).map(t=>`<span class="t-${t}"><i></i>${n[t]}</span>`).join("")}</div>`}
+function carta([t,x]){
+ if(t==="schermata"){const d=P.schermate[x];return sch(t,x,{d:d??"Non descritta nel file",manca:d==null})}
+ if(t==="decisione"){const d=P.decisioni[x];return sch(t,d??"Non descritta nel file",{num:x})}
+ return sch(t,x);
+}
+function disegna(){
+ const L=P.passi,luoghi=[];L.forEach(p=>{if(!luoghi.includes(p.posto))luoghi.push(p.posto)});
+ document.getElementById("tit").textContent=P.titolo||"Story map";document.getElementById("prob").textContent=P.problema||"";document.title="Story map · "+(P.titolo||"");
+ const b=document.getElementById("b-avv");b.hidden=!P.avvisi.length;b.innerHTML=`<span>${P.avvisi.length} ${P.avvisi.length===1?"avviso":"avvisi"}</span>`;b.setAttribute("aria-label",`${P.avvisi.length} avvisi`);
+ document.getElementById("l-avvisi").innerHTML=P.avvisi.map(a=>`<li>${esc(a)}</li>`).join("")||"<li>Nessun avviso.</li>";
+ if(!L.length){main.innerHTML=`<p class="vuoto" style="padding:24px">Il file non ha passi. Apri «Formato» per vedere com'è fatto.</p>`;return}
+ sel=Math.min(sel,L.length-1);
+ const W=innerWidth<760,cols=[W?"84px":"150px",...L.map((_,i)=>i===sel?(W?Math.min(300,innerWidth-110)+"px":"300px"):(W?"118px":"150px"))].join(" ");
+ let h=`<div class="sm" id="sm" style="grid-template-columns:${cols}"><div class="rl" style="grid-row:1;grid-column:1"></div><div class="rl" style="grid-row:2;grid-column:1"><b>Perché</b>quello che hai detto e i vincoli</div><div class="rl" style="grid-row:3;grid-column:1"><b>Passi</b>in ordine</div><div class="rl" style="grid-row:4;grid-column:1"><b>Prodotto</b>schermate e decisioni</div>`;
+ L.forEach((p,i)=>{const c=i+2,l=luoghi.indexOf(p.posto)%4,su=i===sel;
+  const primo=i===0||L[i-1].posto!==p.posto,ultimo=i===L.length-1||L[i+1].posto!==p.posto;
+  h+=`<div class="band l${l}${primo?" primo":""}${ultimo?" ultimo":""}" style="grid-row:1;grid-column:${c}">${esc(p.posto||"senza posto")}</div>`;
+  const a=perche(p),z=prodotto(p);
+  h+=`<div class="cella${su?" su entra":""}" data-i="${i}" style="grid-row:2;grid-column:${c}">${su?a.map(carta).join("")||'<span class="vuoto">Niente</span>':conti(a)||'<span class="vuoto">—</span>'}</div>`;
+  h+=`<div class="spina" data-i="${i}" style="grid-row:3;grid-column:${c}">${`<div class="sc t-${p.tipo}${su?" su":""}"><span class="ti"><i></i>${p.ramo?"Passo, "+esc(p.ramo):TIPI[p.tipo]}</span><span class="tx">${esc(p.titolo)}</span>${su&&p.fa?`<span class="d">${esc(p.fa)}</span>`:""}${su&&p.dietro?`<span class="dietro">Dietro le quinte: ${esc(p.dietro)}</span>`:""}</div>`}</div>`;
+  h+=`<div class="cella${su?" su entra":""}" data-i="${i}" style="grid-row:4;grid-column:${c}">${su?z.map(carta).join("")||'<span class="vuoto">Niente ancora</span>':conti(z)||'<span class="vuoto">—</span>'}</div>`;
+ });
+ const vecchio=document.getElementById("sm");
+ if(vecchio){vecchio.style.gridTemplateColumns=cols;vecchio.innerHTML=new DOMParser().parseFromString(h+"</div>","text/html").getElementById("sm").innerHTML}else main.innerHTML=h+"</div>";
+}
+function scegli(i,giro){if(!giro)ferma();if(i===sel)return;sel=i;disegna();setTimeout(()=>{const el=main.querySelector(`.spina[data-i="${i}"]`);if(!el)return;const r=el.getBoundingClientRect(),m=main.getBoundingClientRect();if(r.left<m.left+160||r.right>m.right-20)main.scrollTo({left:main.scrollLeft+r.left-m.left-170,behavior:reduce?"auto":"smooth"})},60)}
+addEventListener("resize",()=>{if(P)disegna()});
+main.addEventListener("click",e=>{const t=e.target.closest("[data-i]");if(t)scegli(+t.dataset.i)});
+addEventListener("keydown",e=>{if(e.target.closest("input,textarea")||!P)return;if(e.key==="ArrowRight")scegli(Math.min(P.passi.length-1,sel+1));if(e.key==="ArrowLeft")scegli(Math.max(0,sel-1));if(e.key==="Escape")chiudi()});
+/* caricare un file */
+function carica(testo,nome){try{P=leggi(testo);sel=0;main.innerHTML="";disegna();try{localStorage.setItem("percorso-ultimo",testo)}catch(_){}
+ avviso(nome?`Aperto ${nome}`:"Testo caricato")}catch(e){avviso("Non riesco a leggere il file")}}
+function avviso(t){document.querySelector(".avviso")?.remove();const d=document.createElement("div");d.className="avviso";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2400)}
+const inp=document.getElementById("file");
+document.getElementById("b-apri").onclick=()=>inp.click();
+inp.onchange=async()=>{const f=inp.files[0];if(f)carica(await f.text(),f.name);inp.value=""};
+const cala=document.getElementById("cala");let dentro=0;
+addEventListener("dragenter",e=>{if(e.dataTransfer?.types?.includes("Files")){dentro++;cala.classList.add("on")}});
+addEventListener("dragleave",()=>{if(--dentro<=0){dentro=0;cala.classList.remove("on")}});
+addEventListener("dragover",e=>e.preventDefault());
+addEventListener("drop",async e=>{e.preventDefault();dentro=0;cala.classList.remove("on");const f=e.dataTransfer.files[0];if(f)carica(await f.text(),f.name)});
+addEventListener("paste",e=>{if(e.target.closest("input,textarea"))return;const t=e.clipboardData.getData("text");if(t&&/^\s*#|###/m.test(t))carica(t,"")});
+/* pannelli */
+const velo=document.getElementById("velo");let aperto=null;
+function apri(id){chiudi();aperto=document.getElementById(id);aperto.hidden=false;requestAnimationFrame(()=>{aperto.classList.add("on");velo.classList.add("on");aperto.querySelector("[data-chiudi]").focus()})}
+function chiudi(){if(!aperto)return;const a=aperto;a.classList.remove("on");velo.classList.remove("on");setTimeout(()=>a.hidden=true,400);aperto=null}
+velo.onclick=chiudi;document.querySelectorAll("[data-chiudi]").forEach(b=>b.onclick=chiudi);
+document.getElementById("b-formato").onclick=()=>apri("p-formato");
+document.getElementById("b-avv").onclick=()=>apri("p-avvisi");
+const ESEMPIO=document.getElementById("esempio").textContent.trim();
+const ESEMPIO2=document.getElementById("esempio2").textContent.trim();
+document.getElementById("b-mostra").onclick=()=>{chiudi();carica(ESEMPIO,"l'esempio di FotoOrdina")};
+document.getElementById("b-mostra2").onclick=()=>{chiudi();carica(ESEMPIO2,"l'esempio di FotoTag")};
+/* riproduci */
+const play=document.getElementById("play");let giro=null;
+function ferma(){if(!giro)return;clearTimeout(giro);giro=null;play.querySelector("span").textContent="Riproduci";play.querySelector("path").setAttribute("d","M7 4v16l13-8z")}
+function avanti(k){if(!P||k>=P.passi.length){ferma();return}scegli(k,true);giro=setTimeout(()=>avanti(k+1),2300)}
+play.onclick=()=>{if(giro){ferma();return}play.querySelector("span").textContent="Ferma";play.querySelector("path").setAttribute("d","M7 5h3.5v14H7zM13.5 5H17v14h-3.5z");giro=1;avanti(sel>=P.passi.length-1?0:sel)};
+let iniziale=ESEMPIO2;try{const u=localStorage.getItem("percorso-ultimo");if(u&&u.trim()!==ESEMPIO)iniziale=u}catch(_){}
+(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>{P=leggi(iniziale);disegna()});
+}
+</script>
+</body>
+</html>
