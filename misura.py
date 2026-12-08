@@ -6,7 +6,7 @@ e in quale gradino della scala del pannello cadrebbero.
 Uso:  python3 misura.py <cartella del progetto> [--unita 4] [--out rapporto.html] [--json]
 Nessuna dipendenza. Legge soltanto: non modifica nessun file del progetto.
 """
-import argparse, html, json, os, re, sys
+import argparse, colorsys, html, json, os, re, sys
 from collections import Counter, defaultdict
 from datetime import date
 
@@ -21,7 +21,12 @@ CATEGORIE = {
     "testo": "Corpi del testo fissi",
     "durate": "Durate delle animazioni",
     "colori": "Colori scritti a mano",
+    "ombre": "Ombre scritte a mano",
+    "livelli": "Livelli (z-index)",
+    "font": "Famiglie di caratteri",
+    "breakpoint": "Punti di rottura (@media)",
 }
+STRINGHE = {"colori", "ombre", "font", "breakpoint"}  # valori che si contano come testo, non come numero
 
 # ── Swift ──
 SW = [
@@ -33,6 +38,9 @@ SW = [
     ("testo", re.compile(r"\.system\(\s*size:\s*" + NUM)),
     ("durate", re.compile(r"\b(?:duration|response):\s*" + NUM)),
     ("colori", re.compile(r"(Color\(\s*(?:red|hue|white):|Color\(\s*hex:|#[0-9a-fA-F]{6}\b)")),
+    ("ombre", re.compile(r"(\.shadow\((?:[^()]|\([^()]*\))*\))")),
+    ("livelli", re.compile(r"\.zIndex\(\s*(-?\d+(?:\.\d+)?)")),
+    ("font", re.compile(r"\.custom\(\s*\"([^\"]+)\"")),
 ]
 SW_NOME = re.compile(r"\b(?:Tema|Theme|Spazio|Spacing|Metrics|Misure)\.[a-zA-Z]")
 
@@ -41,6 +49,23 @@ CSS_DECL = re.compile(r"(?<![\w-])(-{0,2}[a-z][a-z-]*)\s*:\s*([^;{}]+)")
 PX = re.compile(r"(?<![\w.#-])(\d*\.?\d+)px\b")
 MS = re.compile(r"(?<![\w.-])(\d*\.?\d+)(ms|s)\b")
 HEX = re.compile(r"#[0-9a-fA-F]{3,8}\b")
+FUNZ_COLORE = re.compile(r"(?:rgba?|hsla?)\([^)]*\)")
+MEDIA = re.compile(r"\((min|max)-width\s*:\s*(\d*\.?\d+)(px|em|rem)\s*\)")
+IMPORTANTE = re.compile(r"!\s*important")
+
+
+def colore(v):
+    """#abc e #AABBCC sono lo stesso colore: si contano insieme, come fa Project Wallace."""
+    v = v.lower()
+    if re.fullmatch(r"#[0-9a-f]{3,4}", v): v = "#" + "".join(c * 2 for c in v[1:])
+    return re.sub(r"\s+", " ", v) if not v.startswith("#") else v
+
+
+def tono(v):
+    """Ordine dei colori per tinta, poi per luce; i colori non esadecimali in fondo."""
+    if not re.fullmatch(r"#[0-9a-f]{6}([0-9a-f]{2})?", v): return (2, 0, 0, v)
+    h, l, s = colorsys.rgb_to_hls(*(int(v[i:i + 2], 16) / 255 for i in (1, 3, 5)))
+    return (0 if s > .08 else 1, round(h * 12) % 12 if s > .08 else 0, l, v)
 def css_cat(prop):
     if prop in ("border-radius",) or prop.endswith("-radius"): return "angoli"
     if prop.startswith(("padding", "margin")) or prop in ("gap", "row-gap", "column-gap", "inset"): return "spazi"
@@ -84,8 +109,10 @@ def _swift(righe, rel, trovate, con_nome):
         for cat, rx in SW:
             for m in rx.finditer(s):
                 v = m.group(1)
-                if cat != "colori" and float(v) == 0: continue
-                trovate.append((cat, v if cat == "colori" else float(v), rel, n, r.strip()))
+                if cat in STRINGHE:
+                    v = " ".join(v.split())
+                elif float(v) == 0: continue
+                trovate.append((cat, v if cat in STRINGHE else float(v), rel, n, r.strip()))
 
 
 def _css(righe, rel, trovate, con_nome, e_html):
@@ -95,6 +122,11 @@ def _css(righe, rel, trovate, con_nome, e_html):
             if "<style" in r: in_style = True
             if "</style" in r: in_style = False
             if not in_style and "<style" not in r: continue
+        con_nome["!important"] += len(IMPORTANTE.findall(r))
+        if "@media" in r:
+            for lato, x, un in MEDIA.findall(r):
+                px = float(x) * (16 if un != "px" else 1)
+                trovate.append(("breakpoint", f"{lato} {fmt(px)}px", rel, n, r.strip()))
         for m in CSS_DECL.finditer(r):
             prop, val = m.group(1).lower(), m.group(2)
             if prop.startswith("--"):
@@ -106,8 +138,16 @@ def _css(righe, rel, trovate, con_nome, e_html):
                 for x, u in MS.findall(val):
                     trovate.append(("durate", float(x) / (1000 if u == "ms" else 1), rel, n, r.strip()))
                 continue
-            if prop in ("color", "background", "background-color", "border", "border-color", "fill", "stroke", "box-shadow", "outline", "outline-color"):
-                for h in HEX.findall(val): trovate.append(("colori", h.lower(), rel, n, r.strip()))
+            if "url(" not in val:
+                for h in HEX.findall(val) + FUNZ_COLORE.findall(val):
+                    if "var(" not in h: trovate.append(("colori", colore(h), rel, n, r.strip()))
+            pulito = " ".join(IMPORTANTE.sub("", val).split()).lower()
+            if prop in ("box-shadow", "text-shadow") and "var(" not in val and pulito not in ("none", "inherit", "initial", "unset"):
+                trovate.append(("ombre", pulito, rel, n, r.strip()))
+            if prop == "z-index" and re.fullmatch(r"-?\d+", pulito):
+                trovate.append(("livelli", float(pulito), rel, n, r.strip()))
+            if prop == "font-family" and "var(" not in val:
+                trovate.append(("font", pulito.replace("'", '"'), rel, n, r.strip()))
             cat = css_cat(prop)
             if cat:
                 for x in PX.findall(val):
@@ -141,7 +181,7 @@ def riassunto(trovate, con_nome, u):
             "valori": [{"valore": fmt(v), "usi": k,
                         "gradino": (gradino(v, u) if cat == "spazi" and not isinstance(v, str) else None),
                         "dove": [f"{t[2]}:{t[3]}" for t in L if t[1] == v][:40]}
-                       for v, k in sorted(c.items(), key=lambda x: (isinstance(x[0], str), x[0]))],
+                       for v, k in sorted(c.items(), key=lambda x: tono(x[0]) if cat == "colori" else (isinstance(x[0], str), x[0]))],
         }
     return out
 
@@ -167,12 +207,16 @@ section{border-top:1px solid var(--linea);padding:18px 0 10px}
 @media(max-width:560px){.r summary{grid-template-columns:44px 1fr 40px;gap:8px}.r .g{grid-column:2/-1;margin-top:-4px}.r code{margin-left:52px}.cifre{grid-template-columns:1fr 1fr}}
 .nota{background:var(--velo);border-radius:10px;padding:10px 14px;font-size:14.5px;margin:6px 0 14px}
 .vuoto{color:var(--piano);font-size:14.5px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px;box-shadow:inset 0 0 0 1px rgb(0 0 0/.15)}
+.r.lungo summary{grid-template-columns:minmax(0,1fr) 120px 50px}.r.lungo .v{text-align:start;font-weight:400;font-size:13.5px;font-family:ui-monospace,"SF Mono",Menlo,monospace;overflow-wrap:anywhere}.r.lungo code{margin-left:6px}
+.r.colore summary{grid-template-columns:210px 1fr 50px}.r.colore .v{text-align:start;font-weight:400;font-variant-numeric:tabular-nums;font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:13.5px}.r.colore code{margin-left:6px}
 """
 
 
 def pagina(nome, cartella, R, u, file_letti, nomi_swift=0):
     tot = sum(R[c]["usi"] for c in CATEGORIE)
     nomi = sum(R[c]["con_nome"] for c in CATEGORIE) + nomi_swift
+    importanti = R.get("!important", 0)
     sp = R["spazi"]
     h = [f"<!DOCTYPE html><html lang='it'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
          f"<title>Misure di {html.escape(nome)}</title><style>{CSS_PAGINA}</style></head><body><main>",
@@ -182,25 +226,31 @@ def pagina(nome, cartella, R, u, file_letti, nomi_swift=0):
          f"<div class='cifra'><b>{tot}</b><span>misure scritte a mano</span></div>",
          f"<div class='cifra'><b>{sp['diversi']}</b><span>spazi diversi (la scala ne ha 4)</span></div>",
          f"<div class='cifra'><b>{R['angoli']['diversi']}</b><span>angoli diversi</span></div>",
+         f"<div class='cifra'><b>{R['colori']['diversi']}</b><span>colori diversi</span></div>",
          f"<div class='cifra'><b>{nomi}</b><span>usi di valori con nome</span></div>",
+         (f"<div class='cifra'><b>{importanti}</b><span>!important nel CSS</span></div>" if importanti else ""),
          "</div>",
          f"<p class='nota'>Scala del pannello con unità {u}: " + " · ".join(f"{n} {g}" for n, g in scala(u)) +
          ". Per gli spazi la colonna a destra dice in quale gradino cadrebbe ogni valore: in verde se c'è già, in ocra se va spostato.</p>"]
     for cat, titolo in CATEGORIE.items():
         d = R[cat]
-        h.append(f"<section><div class='testa'><h2>{titolo}</h2><small>{d['usi']} usi · {d['diversi']} valori diversi"
+        unici = f" · {round(100 * d['diversi'] / d['usi'])}% unici" if d["usi"] else ""  # come lo «uniqueness ratio» di Project Wallace: più basso, più riuso
+        h.append(f"<section><div class='testa'><h2>{titolo}</h2><small>{d['usi']} usi · {d['diversi']} valori diversi{unici}"
                  + (f" · {d['con_nome']} con nome" if d["con_nome"] else "") + "</small></div>")
         if not d["valori"]:
             h.append("<p class='vuoto'>Nessuna misura scritta a mano.</p></section>"); continue
         mx = max(v["usi"] for v in d["valori"])
         h.append("<div class='tab'>")
         if cat == "spazi": h.append("<p class='aiuto'>Clic su un valore per vedere file e riga.</p>")
+        if cat == "colori": h.append("<p class='aiuto'>In ordine di tinta: colori vicini e quasi uguali di solito sono lo stesso colore scritto due volte.</p>")
         for v in d["valori"]:
             g = ""
             if v["gradino"]:
                 n_, gg = v["gradino"]; ok = fmt(gg) == v["valore"]
                 g = f"<span class='g{'' if ok else ' sposta'}'>{n_} {fmt(gg)}{'' if ok else ' ←'}</span>"
-            h.append(f"<details class='r'><summary><span class='v'>{html.escape(v['valore'])}</span><span><span class='bar' style='display:block;width:{max(2, v['usi'] / mx * 100):.0f}%'></span></span>"
+            sw = f"<i class='sw' style='background:{html.escape(v['valore'])}'></i>" if cat == "colori" else ""
+            lungo = " lungo" if cat in ("ombre", "font", "breakpoint") else " colore" if cat == "colori" else ""
+            h.append(f"<details class='r{lungo}'><summary><span class='v'>{sw}{html.escape(v['valore'])}</span><span><span class='bar' style='display:block;width:{max(2, v['usi'] / mx * 100):.0f}%'></span></span>"
                      f"<span class='n'>{v['usi']}×</span>{g or '<span></span>'}</summary>"
                      f"<code>{html.escape(chr(10).join(v['dove']))}</code></details>")
         h.append("</div></section>")
@@ -221,12 +271,13 @@ def main():
     nome = os.path.basename(cart.rstrip(os.sep))
     trovate, con_nome, letti = leggi(cart)
     R = riassunto(trovate, con_nome, x.unita)
+    R["!important"] = con_nome.get("!important", 0)
     R_nomi = con_nome.get("swift", 0)
     out = x.out or f"misure-{re.sub(r'[^A-Za-z0-9_-]+', '-', nome)}.html"
     with open(out, "w", encoding="utf-8") as f:
         f.write(pagina(nome, cart, R, x.unita, letti, R_nomi))
     if x.json:
-        print(json.dumps({c: {k: R[c][k] for k in ("usi", "diversi", "con_nome")} | {"valori": [(v["valore"], v["usi"]) for v in R[c]["valori"]]} for c in R}, ensure_ascii=False))
+        print(json.dumps({c: {k: R[c][k] for k in ("usi", "diversi", "con_nome")} | {"valori": [(v["valore"], v["usi"]) for v in R[c]["valori"]]} for c in CATEGORIE} | {"!important": R["!important"]}, ensure_ascii=False))
     print(f"Rapporto: {os.path.abspath(out)}", file=sys.stderr)
 
 

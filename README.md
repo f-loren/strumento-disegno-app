@@ -6,9 +6,9 @@ Tre pezzi, tutti locali e senza dipendenze:
 
 | Pezzo | File | A che cosa serve |
 |---|---|---|
-| Percorso | `storymap.html` | Le parole di chi userà l'app, scritte in un `PERCORSO.md`, diventano una story map: passi in fila per luogo, sopra il perché, sotto il prodotto. Segnala i buchi. |
-| Pannello | `prova-guidata.html` | Lo stesso `PERCORSO.md` diventa una prova dell'app a finestra sola, che cambia a ogni passo e dice dove sei. Il pannello regola dal vivo spazi, angoli, pulsanti, icone, accento, chiaro/scuro e movimento, e scrive il blocco per `Theme.swift`. |
-| Misuratore | `misura.py` | Conta nel codice (Swift e CSS) le misure scritte a mano e mostra il disordine: quanti spazi diversi, quanti angoli, dove stanno. |
+| Percorso | `storymap.html` | Le parole di chi userà l'app, scritte in un `PERCORSO.md`, diventano una story map: passi in fila per luogo, sopra il perché, sotto il prodotto. Il testo sta accanto alla mappa e la mappa si rifà mentre scrivi; segnala i buchi con il numero di riga. |
+| Pannello | `prova-guidata.html` | Lo stesso `PERCORSO.md` diventa una prova dell'app a finestra sola, che cambia a ogni passo e dice dove sei. Stile Bozza per guardare il flusso senza i colori. Il pannello regola dal vivo spazi, angoli, pulsanti, icone, accento, chiaro/scuro e movimento, e scrive i valori in tre formati: `Theme.swift`, `tema.css` e `tokens.json` (formato DTCG, quello di Style Dictionary), che si può riaprire. |
+| Misuratore | `misura.py` | Conta nel codice (Swift e CSS) le misure scritte a mano e mostra il disordine: quanti spazi, angoli, colori, ombre, livelli, caratteri e punti di rottura diversi, dove stanno, e quanto si riusano. |
 
 ## Usarlo
 
@@ -49,7 +49,8 @@ Un paragrafo di introduzione.
 - Nome breve: descrizione        (forma corta, esce come bozza)
 ### Nome                         (forma lunga, per la prova guidata)
 - descrizione / titolo / nome / testo / campo / scelta / elenco / griglia /
-  correggi / striscia / avanzamento / avviso / pulsanti / scelte
+  interruttore / menu / spunta / correggi / striscia / avanzamento /
+  avviso / pulsanti / scelte
 
 ## Decisioni
 - T1: che cosa si è deciso
@@ -64,6 +65,10 @@ Le pagine pubblicate sono file unici, con il font dentro. Si modificano i sorgen
 ```sh
 python3 sorgenti/build.py
 ```
+
+## Da dove vengono le idee
+
+Funzioni prese a modello da progetti maturi, riscritte da zero senza dipendenze: testo accanto alla mappa da [TextUSM](https://github.com/harehare/textusm); righe di schermata e stile Bozza da [wiremd](https://github.com/teezeit/wiremd); gruppi e numeri accanto ai cursori da [Tweakpane](https://github.com/cocopon/tweakpane); token nel formato DTCG da [Style Dictionary](https://github.com/style-dictionary/style-dictionary); colori normalizzati, ombre, livelli e quota di valori unici da [Project Wallace](https://github.com/projectwallace).
 
 ## Licenze
 
