@@ -1,5 +1,13 @@
 # Stato
 
+## Consegna 2026-12-09 (thread «Elaborare le segnalazioni sulle skill», progetto Miglioramento Skills)
+- Stato: ramo claude/project-thread-2byr6y, da unire. Chiude le segnalazioni #32, #33, #37 di f-loren/miglioramento-skill.
+- Checklist:
+  - [x] `build.py --percorso <PERCORSO.md>` → copie `storymap-<nome>.html` e `prova-guidata-<nome>.html` col percorso dentro, che non riaprono l'ultimo del browser (prova in Chromium)
+  - [x] story map: una decisione «superata da …» non dà l'avviso «nessun passo la usa»
+  - [x] `misura.py` legge i file Python che importano PyQt o PySide (chiamate con numeri, QFont, QColor, setStyleSheet, `.qss`); controllo `python3 prova_misura.py`; rapporto sulle pagine web identico a prima
+- Prossimo passo: unire il ramo; la skill disegnare-app 2026-12-09 (in f-loren/miglioramento-skill) rimanda a `--percorso`.
+
 ## Consegna 2026-12-08 (thread «Rifinire lo strumento per disegnare le app»)
 - Stato: unito su main (PR #1). Pagine ripubblicate su claude.ai (lì «Scarica» non funziona: il visore non permette download). Funzionano le tre parti con le funzioni dei cinque progetti maturi (scelta di Lorenzo: «tutti e cinque»).
 - Nasce da: «Costruire lo strumento per disegnare le app»
