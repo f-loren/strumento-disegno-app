@@ -214,7 +214,7 @@ function leggi(testo){
   p.decisioni.forEach(d=>{usateD.add(d);if(!(d in P.decisioni))P.avvisi.push(`Decisione ${d} citata in «${p.titolo}» ma non descritta`)});
  });
  Object.keys(P.schermate).forEach(s=>{if(!usateS.has(s))P.avvisi.push(`Schermata «${s}» descritta ma nessun passo la usa`)});
- Object.keys(P.decisioni).forEach(d=>{if(!usateD.has(d))P.avvisi.push(`Decisione ${d} descritta ma nessun passo la usa`)});
+ Object.keys(P.decisioni).forEach(d=>{if(!usateD.has(d)&&!/superata\s+da/i.test(P.decisioni[d]))P.avvisi.push(`Decisione ${d} descritta ma nessun passo la usa`)});
  if(!P.passi.length)P.avvisi.unshift("Nessun passo trovato: servono «## Passi» e almeno un «### Titolo»");
  return P;
 }
@@ -277,6 +277,7 @@ document.getElementById("b-formato").onclick=()=>apri("p-formato");
 document.getElementById("b-avv").onclick=()=>apri("p-avvisi");
 const ESEMPIO=document.getElementById("esempio").textContent.trim();
 const ESEMPIO2=document.getElementById("esempio2").textContent.trim();
+const FISSO=__FISSO__; // copia con un PERCORSO incluso (build.py --percorso): non riaprire l'ultimo del browser
 document.getElementById("b-mostra").onclick=()=>{chiudi();carica(ESEMPIO,"l'esempio di FotoOrdina")};
 document.getElementById("b-mostra2").onclick=()=>{chiudi();carica(ESEMPIO2,"l'esempio di FotoTag")};
 /* testo accanto alla mappa: si scrive a sinistra, la mappa si rifà a destra */
@@ -297,7 +298,7 @@ const play=document.getElementById("play");let giro=null;
 function ferma(){if(!giro)return;clearTimeout(giro);giro=null;play.querySelector("span").textContent="Riproduci";play.querySelector("path").setAttribute("d","M7 4v16l13-8z")}
 function avanti(k){if(!P||k>=P.passi.length){ferma();return}scegli(k,true);giro=setTimeout(()=>avanti(k+1),2300)}
 play.onclick=()=>{if(giro){ferma();return}play.querySelector("span").textContent="Ferma";play.querySelector("path").setAttribute("d","M7 5h3.5v14H7zM13.5 5H17v14h-3.5z");giro=1;avanti(sel>=P.passi.length-1?0:sel)};
-let iniziale=ESEMPIO2;try{const u=localStorage.getItem("percorso-ultimo");if(u&&u.trim()!==ESEMPIO)iniziale=u}catch(_){}
+let iniziale=ESEMPIO2;try{const u=!FISSO&&localStorage.getItem("percorso-ultimo");if(u&&u.trim()!==ESEMPIO)iniziale=u}catch(_){}
 ed.value=iniziale;let tt=null;try{tt=localStorage.getItem("percorso-testo")}catch(_){}
 editor.hidden=!(tt?tt==="1":innerWidth>=1000);bT.setAttribute("aria-pressed",!editor.hidden);
 (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>{P=leggi(iniziale);disegna()});

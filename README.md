@@ -8,7 +8,7 @@ Tre pezzi, tutti locali e senza dipendenze:
 |---|---|---|
 | Percorso | `storymap.html` | Le parole di chi userà l'app, scritte in un `PERCORSO.md`, diventano una story map: passi in fila per luogo, sopra il perché, sotto il prodotto. Il testo sta accanto alla mappa e la mappa si rifà mentre scrivi; segnala i buchi con il numero di riga. |
 | Pannello | `prova-guidata.html` | Lo stesso `PERCORSO.md` diventa una prova dell'app a finestra sola, che cambia a ogni passo e dice dove sei. Stile Bozza per guardare il flusso senza i colori. Il pannello regola dal vivo spazi, angoli, pulsanti, icone, accento, chiaro/scuro e movimento, e scrive i valori in tre formati: `Theme.swift`, `tema.css` e `tokens.json` (formato DTCG, quello di Style Dictionary), che si può riaprire. |
-| Misuratore | `misura.py` | Conta nel codice (Swift e CSS) le misure scritte a mano e mostra il disordine: quanti spazi, angoli, colori, ombre, livelli, caratteri e punti di rottura diversi, dove stanno, e quanto si riusano. |
+| Misuratore | `misura.py` | Conta nel codice (Swift, CSS e Python con Qt) le misure scritte a mano e mostra il disordine: quanti spazi, angoli, colori, ombre, livelli, caratteri e punti di rottura diversi, dove stanno, e quanto si riusano. |
 
 ## Usarlo
 
@@ -21,9 +21,17 @@ open strumento-disegno-app/prova-guidata.html
 python3 strumento-disegno-app/misura.py "<cartella del progetto>"   # scrive misure-<nome>.html
 ```
 
-Opzioni del misuratore: `--unita 4` (unità della scala degli spazi), `--out rapporto.html`, `--json`. Legge soltanto: non modifica il progetto. In un progetto Swift salta HTML, `docs/` e `mockup/`.
+Opzioni del misuratore: `--unita 4` (unità della scala degli spazi), `--out rapporto.html`, `--json`. Legge soltanto: non modifica il progetto. In un progetto Swift salta HTML, `docs/` e `mockup/`. In Python con Qt (PyQt, PySide) conta le chiamate con numeri scritti (`setFixedSize`, `setContentsMargins`, `setSpacing`, `setPixelSize`, `QFont`, `QColor`, `setDuration`, `setZValue`) e i fogli di stile nelle stringhe di `setStyleSheet` e nei file `.qss`; salta `venv/`. Controllo veloce: `python3 prova_misura.py`.
 
 Per aggiornare una copia già scaricata: `git -C strumento-disegno-app pull`.
+
+Le pagine aprono l'ultimo percorso usato in quel browser. Per mandare a qualcuno le pagine di un progetto preciso, si fa una copia con il percorso dentro, che non guarda il browser:
+
+```sh
+python3 strumento-disegno-app/sorgenti/build.py --percorso docs/PERCORSO.md   # storymap-<nome>.html e prova-guidata-<nome>.html
+```
+
+Sono queste le pagine da pubblicare e da linkare; le decisioni scritte «superata da …» non danno l'avviso «nessun passo la usa».
 
 ## Il formato di PERCORSO.md
 
