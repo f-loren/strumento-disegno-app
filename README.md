@@ -21,7 +21,7 @@ open strumento-disegno-app/prova-guidata.html
 python3 strumento-disegno-app/misura.py "<cartella del progetto>"   # scrive misure-<nome>.html
 ```
 
-Opzioni del misuratore: `--unita 4` (unità della scala degli spazi), `--out rapporto.html`, `--json`. Legge soltanto: non modifica il progetto. In un progetto Swift salta HTML, `docs/` e `mockup/`. In Python con Qt (PyQt, PySide) conta le chiamate con numeri scritti (`setFixedSize`, `setContentsMargins`, `setSpacing`, `setPixelSize`, `QFont`, `QColor`, `setDuration`, `setZValue`) e i fogli di stile nelle stringhe di `setStyleSheet` e nei file `.qss`; salta `venv/`. Controllo veloce: `python3 prova_misura.py`.
+Opzioni del misuratore: `--unita 4` (unità della scala degli spazi), `--out rapporto.html`, `--json`. Legge soltanto: non modifica il progetto. In un progetto Swift salta HTML, `docs/` e `mockup/`. Nei file Python che importano PyQt o PySide conta le chiamate con numeri scritti (`setFixedSize`, `setContentsMargins`, `setSpacing`, `setPixelSize`, `QFont`, `QColor`, `setDuration`, `setZValue`) e i fogli di stile nelle stringhe di `setStyleSheet` e nei file `.qss`; salta `venv/`. Controllo veloce: `python3 prova_misura.py`.
 
 Per aggiornare una copia già scaricata: `git -C strumento-disegno-app pull`.
 

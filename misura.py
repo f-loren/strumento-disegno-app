@@ -51,6 +51,7 @@ QT_CAT = {"setContentsMargins": "spazi", "setSpacing": "spazi", "setHorizontalSp
           "setPixelSize": "testo", "setPointSize": "testo", "setPointSizeF": "testo", "setDuration": "durate", "setZValue": "livelli"}
 QT_FONT = re.compile(r"\b(?:QFont|setFamily)\(\s*[\"']([^\"']+)[\"']\s*(?:,\s*(\d+))?")
 QT_COLORE = re.compile(r"\bQColor\(\s*(?:[\"'](#[0-9a-fA-F]{3,8})[\"']|(\d+\s*,\s*\d+\s*,\s*\d+(?:\s*,\s*\d+)?))\s*\)")
+QT_IMPORT = re.compile(r"\b(?:PyQt[56]|PySide[26])\b")
 NUMERO = re.compile(r"(?<![\w.])-?\d+(?:\.\d+)?(?![\w.])")
 
 # ── CSS ──
@@ -100,6 +101,7 @@ def leggi(cartella):
             rel = os.path.relpath(p, cartella)
             try: righe = open(p, encoding="utf-8", errors="replace").read().split("\n")
             except OSError: continue
+            if est == ".py" and not QT_IMPORT.search("\n".join(righe)): continue  # solo i file che usano Qt
             file_letti[est] += 1
             if est == ".swift": _swift(righe, rel, trovate, con_nome)
             elif est == ".py": _python(righe, rel, trovate, con_nome)
@@ -127,10 +129,20 @@ def _swift(righe, rel, trovate, con_nome):
                 trovate.append((cat, v if cat in STRINGHE else float(v), rel, n, r.strip()))
 
 
+def _senza_commento(r):
+    """Toglie il commento # di una riga di Python, ma non un # dentro una stringa ("#aabbcc", "# titolo")."""
+    for m in re.finditer("#", r):
+        prima = r[:m.start()]
+        dopo = r[m.end():m.end() + 1]
+        if prima.count('"') % 2 == 0 and prima.count("'") % 2 == 0 and (dopo in " \t" or not prima.strip()):
+            return prima  # "#aabbcc" in un foglio di stile su più righe non è un commento
+    return r
+
+
 def _python(righe, rel, trovate, con_nome):
     senza = []
     for r in righe:
-        s = re.sub(r"#\s.*|^\s*#.*", "", r)  # commenti; "#aabbcc" senza spazio resta (colore)
+        s = _senza_commento(r)
         senza.append(s)
         con_nome["swift"] += len(SW_NOME.findall(s))  # stessa conta dei valori con nome (Tema.Spazio…)
     for n, (r, s) in enumerate(zip(righe, senza), 1):
