@@ -699,6 +699,7 @@ const I={
 const ico=(n,cl="ico")=>`<svg class="${cl}" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const ES=[$("#es0").textContent.trim(),$("#es1").textContent.trim()];
+const FISSO=false; // copia con un PERCORSO incluso (build.py --percorso): non riaprire l'ultimo del browser
 
 /* ── lettura del PERCORSO.md ── */
 const BLOCCHI=new Set(["titolo","nome","testo","campo","scelta","interruttore","menu","spunta","elenco","griglia","correggi","striscia","avanzamento","avviso","pulsanti","scelte"]);
@@ -992,7 +993,7 @@ addEventListener("dragover",e=>e.preventDefault());
 addEventListener("drop",e=>{e.preventDefault();cnt=0;document.body.classList.remove("trascina");leggiFile(e.dataTransfer.files[0])});
 addEventListener("paste",e=>{if(e.target.closest("input,textarea"))return;const t=e.clipboardData.getData("text");if(/^#\s|^##\s/m.test(t))carica(t,true)});
 
-let iniz=ES[0];try{iniz=localStorage.getItem("prova-guidata-file")||ES[0]}catch(_){}
+let iniz=ES[0];try{iniz=(!FISSO&&localStorage.getItem("prova-guidata-file"))||ES[0]}catch(_){}
 carica(iniz);
 }
 </script>

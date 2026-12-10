@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Misuratore: trova le misure scritte a mano nel codice di un'app (Swift e CSS)
+"""Misuratore: trova le misure scritte a mano nel codice di un'app (Swift, CSS, Python con Qt)
 e scrive un rapporto HTML: quante sono, quanti valori diversi, dove stanno,
 e in quale gradino della scala del pannello cadrebbero.
 
@@ -11,7 +11,7 @@ from collections import Counter, defaultdict
 from datetime import date
 
 SALTA = {"docs", "mockup", "mockups", ".git", ".build", "build", "DerivedData", "node_modules", "dist", "vendor", "_archivio",
-         "Pods", ".swiftpm", "Tests", "test", "tests", "_build", "prototipo_python"}
+         "Pods", ".swiftpm", "Tests", "test", "tests", "_build", "prototipo_python", "venv", "env", "site-packages", "__pycache__"}
 NUM = r"(\d+(?:\.\d+)?)"
 
 CATEGORIE = {
@@ -43,6 +43,16 @@ SW = [
     ("font", re.compile(r"\.custom\(\s*\"([^\"]+)\"")),
 ]
 SW_NOME = re.compile(r"\b(?:Tema|Theme|Spazio|Spacing|Metrics|Misure)\.[a-zA-Z]")
+
+# ── Python con Qt (PyQt, PySide): chiamate con numeri; i fogli di stile nelle stringhe passano dal CSS ──
+QT_CHIAMATA = re.compile(r"\b(set(?:Fixed|Minimum|Maximum)(?:Size|Width|Height)|resize|QSize|setContentsMargins|setSpacing"
+                         r"|set(?:Horizontal|Vertical)Spacing|setPixelSize|setPointSizeF?|setDuration|setZValue)\(([^()]*)\)")
+QT_CAT = {"setContentsMargins": "spazi", "setSpacing": "spazi", "setHorizontalSpacing": "spazi", "setVerticalSpacing": "spazi",
+          "setPixelSize": "testo", "setPointSize": "testo", "setPointSizeF": "testo", "setDuration": "durate", "setZValue": "livelli"}
+QT_FONT = re.compile(r"\b(?:QFont|setFamily)\(\s*[\"']([^\"']+)[\"']\s*(?:,\s*(\d+))?")
+QT_COLORE = re.compile(r"\bQColor\(\s*(?:[\"'](#[0-9a-fA-F]{3,8})[\"']|(\d+\s*,\s*\d+\s*,\s*\d+(?:\s*,\s*\d+)?))\s*\)")
+QT_IMPORT = re.compile(r"\b(?:PyQt[56]|PySide[26])\b")
+NUMERO = re.compile(r"(?<![\w.])-?\d+(?:\.\d+)?(?![\w.])")
 
 # ── CSS ──
 CSS_DECL = re.compile(r"(?<![\w-])(-{0,2}[a-z][a-z-]*)\s*:\s*([^;{}]+)")
@@ -85,14 +95,16 @@ def leggi(cartella):
         cartelle[:] = sorted(c for c in cartelle if c not in SALTA and not c.startswith("."))
         for f in sorted(files):
             est = os.path.splitext(f)[1].lower()
-            if est not in (".swift", ".css", ".scss", ".html"): continue
+            if est not in (".swift", ".css", ".scss", ".html", ".qss", ".py"): continue
             if swift and est == ".html": continue  # in un'app Swift le pagine HTML sono prove, non l'app
             p = os.path.join(radice, f)
             rel = os.path.relpath(p, cartella)
             try: righe = open(p, encoding="utf-8", errors="replace").read().split("\n")
             except OSError: continue
+            if est == ".py" and not QT_IMPORT.search("\n".join(righe)): continue  # solo i file che usano Qt
             file_letti[est] += 1
             if est == ".swift": _swift(righe, rel, trovate, con_nome)
+            elif est == ".py": _python(righe, rel, trovate, con_nome)
             else: _css(righe, rel, trovate, con_nome, est == ".html")
     return trovate, con_nome, file_letti
 
@@ -115,6 +127,37 @@ def _swift(righe, rel, trovate, con_nome):
                     v = " ".join(v.split())
                 elif float(v) == 0: continue
                 trovate.append((cat, v if cat in STRINGHE else float(v), rel, n, r.strip()))
+
+
+def _senza_commento(r):
+    """Toglie il commento # di una riga di Python, ma non un # dentro una stringa ("#aabbcc", "# titolo")."""
+    for m in re.finditer("#", r):
+        prima = r[:m.start()]
+        dopo = r[m.end():m.end() + 1]
+        if prima.count('"') % 2 == 0 and prima.count("'") % 2 == 0 and (dopo in " \t" or not prima.strip()):
+            return prima  # "#aabbcc" in un foglio di stile su più righe non è un commento
+    return r
+
+
+def _python(righe, rel, trovate, con_nome):
+    senza = []
+    for r in righe:
+        s = _senza_commento(r)
+        senza.append(s)
+        con_nome["swift"] += len(SW_NOME.findall(s))  # stessa conta dei valori con nome (Tema.Spazio…)
+    for n, (r, s) in enumerate(zip(righe, senza), 1):
+        for m in QT_CHIAMATA.finditer(s):
+            cat = QT_CAT.get(m.group(1), "dimensioni")
+            for x in NUMERO.findall(m.group(2)):  # solo i numeri scritti: setFixedSize(w, 30) conta 30
+                v = float(x)
+                if v == 0 and cat != "livelli": continue
+                trovate.append((cat, v / 1000 if cat == "durate" else v, rel, n, r.strip()))  # Qt: millisecondi
+        for m in QT_FONT.finditer(s):
+            trovate.append(("font", m.group(1), rel, n, r.strip()))
+            if m.group(2): trovate.append(("testo", float(m.group(2)), rel, n, r.strip()))
+        for m in QT_COLORE.finditer(s):
+            trovate.append(("colori", colore(m.group(1) or "rgb(" + m.group(2) + ")"), rel, n, r.strip()))
+    _css(senza, rel, trovate, con_nome, False)  # setStyleSheet("padding: 8px; …") e QSS nelle stringhe
 
 
 def _css(righe, rel, trovate, con_nome, e_html):
@@ -262,7 +305,7 @@ def pagina(nome, cartella, R, u, file_letti, nomi_swift=0):
 
 
 def main():
-    a = argparse.ArgumentParser(description="Trova le misure scritte a mano in un progetto Swift o web.")
+    a = argparse.ArgumentParser(description="Trova le misure scritte a mano in un progetto Swift, web o Python con Qt.")
     a.add_argument("cartella")
     a.add_argument("--unita", type=float, default=4, help="unità della scala degli spazi (predefinita 4)")
     a.add_argument("--out", help="file HTML del rapporto (predefinito: misure-<nome>.html nella cartella corrente)")
