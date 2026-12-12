@@ -1,5 +1,16 @@
 # Stato
 
+## Consegna 2026-12-12 (thread «Razionalizzare le skill visive», progetto Miglioramento Skills)
+- Stato: ramo claude/project-thread-ofkh8b, da unire insieme alla PR di direzione-visiva 2026-12-10 in f-loren/miglioramento-skill.
+- Checklist:
+  - [x] `sorgenti/classi.js`: un solo elenco di griglia e classi (pulsante, campo, riga, scheda, pannello, miniatura), con nomi uguali in CSS, token DTCG e Swift; build.py lo copia nella prova guidata e in `pannello.js`
+  - [x] prova guidata: gruppo «Griglia e classi» (15 cursori) al posto di un angolo solo e delle tre grandezze di pulsante; riapre token e memoria del browser del formato vecchio
+  - [x] `pannello.js`: pannello sopra un mockup HTML qualsiasi, parte dai valori della pagina e scrive solo quelli toccati; stesso tokens.json
+  - [x] `misura.py --token`: angoli, spazi e dimensioni fuori dalla tabella; controllo in `prova_misura.py`
+  - [x] revisione in contesto pulito: 6 rilievi, tutti corretti (rem e gradini della pagina, valori fuori limite segnalati, pannello fisso anche con `div{position:relative}`, $value a mano che vince, `btn:"__proto__"`, memoria vecchia)
+- Decisioni nuove: le variabili stanno su `:root` con i nomi di `classi.js`; tema.css non ha più `--raggio` e `--pulsanti-*` (sostituiti dalle classi).
+- Prossimo passo: unire; ripubblicare la prova guidata su claude.ai.
+
 ## Consegna 2026-12-09 (thread «Elaborare le segnalazioni sulle skill», progetto Miglioramento Skills)
 - Stato: ramo claude/project-thread-2byr6y, da unire. Chiude le segnalazioni #32, #33, #37 di f-loren/miglioramento-skill.
 - Checklist:
