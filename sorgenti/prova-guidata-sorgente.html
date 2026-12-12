@@ -590,7 +590,12 @@ function pulisci(o){const v={};if(!o||typeof o!=="object")return v;
  if(["chiaro","scuro"].includes(o.asp))v.asp=o.asp;if(["rifinito","bozza"].includes(o.stile))v.stile=o.stile;if(["swift","css","token"].includes(o.out))v.out=o.out;
  if(typeof o.rid==="boolean")v.rid=o.rid;return v}
 const chiave=()=>"pannello-"+(P?.titolo||"app");
-function valori(){const v={...PARTENZA};try{Object.assign(v,pulisci(JSON.parse(localStorage.getItem(chiave())||localStorage.getItem("pannello-fototag")&&P?.titolo==="FotoTag"&&localStorage.getItem("pannello-fototag")||"{}")))}catch(_){}
+/* prima delle classi: un angolo solo (r) e tre grandezze di pulsante (btn), nei token e nella memoria del browser */
+const BTN_VECCHI={small:[20,12],regular:[24,13],large:[30,14]};
+function daVecchi(r,btn,v={}){if(Number.isFinite(r))["pr","cr","rr","sr","mr"].forEach(k=>v[k]=r);
+ if(Object.hasOwn(BTN_VECCHI,btn))[v.pa,v.pc]=BTN_VECCHI[btn];return v}
+function valori(){const v={...PARTENZA};try{const s=JSON.parse(localStorage.getItem(chiave())||localStorage.getItem("pannello-fototag")&&P?.titolo==="FotoTag"&&localStorage.getItem("pannello-fototag")||"{}");
+ Object.assign(v,limita(daVecchi(parseFloat(s?.r),s?.btn)),pulisci(s))}catch(_){}
  if(matchMedia("(prefers-reduced-motion: reduce)").matches)v.rid=true;return v}
 let T={...PARTENZA};
 {let h="",cl="";MISURE.forEach(([k,c,m,a,b,p])=>{if(c!==cl){h+=`<h3>${NOMI_CLASSI[c]}</h3>`;cl=c}const n=NOMI_MISURE[m];
@@ -617,10 +622,9 @@ function token(){const px=v=>({$type:"dimension",$value:v+"px"}),est={};Object.k
   $extensions:{"strumento-disegno-app":est}}}
 /* prima le scelte del pannello in $extensions, poi i token standard sopra: un $value cambiato a mano vince */
 function daToken(j){const x=j?.$extensions?.["strumento-disegno-app"],e=pulisci(x);
- /* token di prima delle classi: un angolo solo e tre grandezze di pulsante */
- const vecchi={},r=parseFloat(x?.r??pxDi(j?.raggio)),b={small:[20,12],regular:[24,13],large:[30,14]}[x?.btn];
- if(Number.isFinite(r))["pr","cr","rr","sr","mr"].forEach(k=>vecchi[k]=r);
- if(b)[vecchi.pa,vecchi.pc]=b;else{vecchi.pa=pxDi(j?.pulsanti?.altezza);vecchi.pc=pxDi(j?.pulsanti?.testo)}
+ /* token di prima delle classi: anche qui un $value cambiato a mano vince sull'estensione */
+ const vecchi=daVecchi(parseFloat(x?.r),x?.btn),r=pxDi(j?.raggio),pa=pxDi(j?.pulsanti?.altezza),pc=pxDi(j?.pulsanti?.testo);
+ daVecchi(r,null,vecchi);if(Number.isFinite(pa))vecchi.pa=pa;if(Number.isFinite(pc))vecchi.pc=pc;
  vecchi.t=pxDi(j?.miniatura);
  Object.assign(e,limita(vecchi),daTokenMisure(j));
  const ms=x=>{const m=String(x??"").match(/^\s*([\d.]+)\s*(ms|s)?\s*$/);return m?+m[1]*(m[2]==="s"?1000:1):NaN};

@@ -224,9 +224,10 @@ def tabella(percorso):
         m = re.fullmatch(r"\s*(-?\d*\.?\d+)\s*(px|rem|em)?\s*", str(x.get("$value", ""))) if isinstance(x, dict) else None
         return float(m.group(1)) * (16 if m.group(2) in ("rem", "em") else 1) if m else None
     T = {"angoli": {0.0}, "spazi": {0.0, 2.0}, "dimensioni": set()}  # 2: il passo ammesso dentro i controlli piccoli
-    T["spazi"] |= {px(v) for v in (j.get("spazio") or {}).values()}
-    misure = [(m, v) for m, v in (j.get("griglia") or {}).items()]
-    misure += [(m, v) for cl in (j.get("classi") or {}).values() if isinstance(cl, dict) for m, v in cl.items()]
+    ogg = lambda x: x if isinstance(x, dict) else {}  # un token scritto a mano può avere liste o stringhe al posto dei gruppi
+    T["spazi"] |= {px(v) for v in ogg(j.get("spazio")).values()}
+    misure = list(ogg(j.get("griglia")).items())
+    misure += [(m, v) for cl in ogg(j.get("classi")).values() for m, v in ogg(cl).items()]
     for m, v in misure:
         if m in DOVE: T[DOVE[m]].add(px(v))
     return {c: {x for x in v if x is not None} for c, v in T.items()}

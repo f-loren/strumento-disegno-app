@@ -39,16 +39,23 @@ function daTokenMisure(j){const v={};
 const radice=document.documentElement,chiave="pannello-misure:"+location.pathname,esa=/^#[0-9a-f]{6}$/i;
 let importato=null;
 /* si parte dai valori che la pagina ha già: aprire il pannello non cambia il mockup */
-function dallaPagina(){const cs=getComputedStyle(radice),v={},num=n=>parseFloat(cs.getPropertyValue(n));
- MISURE.forEach(([k,c,m])=>{const n=num(`--${c}-${m}`);if(Number.isFinite(n))v[k]=n});
- if(v.u===undefined&&Number.isFinite(num("--spazio-minimo")))v.u=num("--spazio-minimo");
+/* le variabili si leggono su :root (px, rem o em); i gradini --spazio-* della pagina si tengono finché non si tocca l'unità;
+   un valore fuori dai limiti dei cursori si segnala, non si cambia in silenzio */
+let spazioPagina={},fuori=[];
+function dallaPagina(){const cs=getComputedStyle(radice),v={},num=n=>pxDi({$value:cs.getPropertyValue(n)});fuori=[];spazioPagina={};
+ MISURE.forEach(([k,c,m])=>{const n=num(`--${c}-${m}`);if(!Number.isFinite(n))return;v[k]=n;
+  const[a,b]=LIMITI_MISURE[k];if(n<a||n>b)fuori.push(`--${c}-${m} ${n}px`)});
+ GRADINI.forEach(g=>{const n=num("--spazio-"+g);if(Number.isFinite(n))spazioPagina[g]={$type:"dimension",$value:n+"px"}});
+ if(v.u===undefined&&spazioPagina.minimo)v.u=num("--spazio-minimo");
  const a=cs.getPropertyValue("--accento").trim();return {...PARTENZA_MISURE,...limita(v),acc:esa.test(a)?a.toLowerCase():null}}
 /* scelti: solo i valori toccati, che sono gli unici che il pannello scrive nella pagina */
 let T=dallaPagina(),scelti={};
 try{const s=JSON.parse(localStorage.getItem(chiave)||"{}");scelti=limita(s);if(esa.test(s.acc))scelti.acc=s.acc}catch(_){}
 Object.assign(T,scelti);
 
-const host=document.createElement("div");host.id="pannello-misure";
+const host=document.createElement("pannello-misure");
+/* in linea e !important: le regole della pagina (div{position:relative}, *{…}) non devono spostarlo */
+host.style.cssText="all:initial!important;position:fixed!important;right:16px!important;bottom:16px!important;z-index:2147483647!important;display:block!important";
 const sh=host.attachShadow({mode:"open"});
 let h="",cl="";
 MISURE.forEach(([k,c,m,a,b,p])=>{if(c!==cl){h+=`<h3>${NOMI_CLASSI[c]}</h3>`;cl=c}const n=NOMI_MISURE[m];
@@ -84,7 +91,7 @@ const cambia=v=>{Object.assign(scelti,v);Object.assign(T,v);applica()};
 /* i token: quelli aperti (con ciò che il pannello non regola, come curve e icone) più i valori di qui sopra */
 function token(){const t=tokenMisure(T),o=structuredClone(importato||{});
  o.$description??=`${document.title||"Pagina"}: valori regolati con pannello.js`;
- o.spazio={...o.spazio,...t.spazio};o.griglia={...o.griglia,...t.griglia};o.classi??={};
+ o.spazio={...o.spazio,...t.spazio,...("u" in scelti?{}:spazioPagina)};o.griglia={...o.griglia,...t.griglia};o.classi??={};
  Object.entries(t.classi).forEach(([c,v])=>o.classi[c]={...o.classi[c],...v});
  if(T.acc)o.colore={...o.colore,accento:{$type:"color",$value:T.acc}};return JSON.stringify(o,null,2)}
 
@@ -93,7 +100,7 @@ sh.addEventListener("input",e=>{const k=e.target.dataset.k;
  else if(e.target.id==="acc")cambia({acc:e.target.value})});
 sh.addEventListener("change",e=>{const k=e.target.dataset.k;if(k)cambia(limita({[k]:e.target.value}))});
 const apri=v=>{v?host.setAttribute("aperto",""):host.removeAttribute("aperto");$("#apri").setAttribute("aria-expanded",v);(v?$("#chiudi"):$("#apri")).focus()};
-$("#apri").onclick=()=>apri(true);$("#chiudi").onclick=()=>apri(false);
+$("#apri").onclick=()=>{apri(true);if(fuori.length&&!Object.keys(scelti).length)stato(`Fuori dai limiti dei cursori: ${fuori.join(", ")}. Se li tocchi, rientrano nei limiti.`)};$("#chiudi").onclick=()=>apri(false);
 $("#copia").onclick=async()=>{try{await navigator.clipboard.writeText(token());stato("Token copiati.")}catch(_){stato("Copia non permessa qui: usa «Scarica».")}};
 $("#scarica").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([token()],{type:"application/json"}));a.download="tokens.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);stato("Scaricato tokens.json.")};
 $("#apriT").onclick=()=>$("#f").click();

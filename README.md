@@ -55,7 +55,7 @@ Un mockup che usa questi nomi si regola dal vivo aggiungendo in fondo, accanto a
 <script src="pannello.js"></script>
 ```
 
-Il pulsante «Misure» in basso a destra apre il pannello. I valori toccati restano salvati per quella pagina nel browser; «Valori della pagina» li toglie. «Scarica tokens.json» (o «Copia token» dove scaricare non si può) dà il file da riaprire nella prova guidata, da passare al misuratore con `--token` e da cui scrivere la tabella del DESIGN.md. Un token aperto dalla prova guidata tiene anche ciò che `pannello.js` non regola (curva, icone). L'elenco delle classi sta in un posto solo, `sorgenti/classi.js`.
+Le variabili vanno dichiarate su `:root` (in px, rem o em): il pannello legge e scrive lì, e una variabile ridichiarata dentro un elemento lo scavalca. Il pulsante «Misure» in basso a destra apre il pannello. I valori toccati restano salvati per quella pagina nel browser; «Valori della pagina» li toglie. «Scarica tokens.json» (o «Copia token» dove scaricare non si può) dà il file da riaprire nella prova guidata, da passare al misuratore con `--token` e da cui scrivere la tabella del DESIGN.md. Un token aperto dalla prova guidata tiene anche ciò che `pannello.js` non regola (curva, icone). L'elenco delle classi sta in un posto solo, `sorgenti/classi.js`.
 
 ## Il formato di PERCORSO.md
 
