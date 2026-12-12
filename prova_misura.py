@@ -30,4 +30,15 @@ for cat, valori in atteso.items():
     assert sorted(got.get(cat, []), key=str) == sorted(valori, key=str), (cat, got.get(cat))
 assert set(got) == set(atteso), set(got) - set(atteso)
 assert con_nome["swift"] == 1 and letti[".py"] == 1
+# con la tabella per classe del pannello
+import json
+tok = tempfile.mktemp(suffix=".json")
+px = lambda n: {"$type": "dimension", "$value": f"{n}px"}
+json.dump({"spazio": {"minimo": px(4), "piccolo": px(8), "medio": px(12), "grande": px(20)}, "griglia": {"unita": px(4)},
+           "classi": {"pulsante": {"altezza": px(40), "angolo": px(4)}}}, open(tok, "w"))
+try:
+    R = misura.riassunto(trovate, con_nome, 4, misura.tabella(tok))
+finally:
+    os.remove(tok)
+assert R["fuori tabella"] == {"angoli": [], "spazi": ["6"], "dimensioni": ["240", "320"]}, R["fuori tabella"]
 print("ok")

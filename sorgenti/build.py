@@ -1,4 +1,4 @@
-"""Rifà storymap.html e prova-guidata.html dai sorgenti, con il font Jost incluso.
+"""Rifà storymap.html, prova-guidata.html e pannello.js dai sorgenti, con il font Jost incluso.
 Uso: python3 sorgenti/build.py  (dalla cartella del repository)
      python3 sorgenti/build.py --percorso <PERCORSO.md>
        -> storymap-<nome>.html e prova-guidata-<nome>.html nella cartella corrente,
@@ -39,6 +39,8 @@ f = (qui / "fonts.css").read_text(encoding="utf-8").replace("__JOSTX__", jostx).
 p = (qui / "prova-guidata-sorgente.html").read_text(encoding="utf-8")
 p = p.replace("__FONTS__", f).replace("__FISSO__", fisso)
 p = p.replace("__ES0__", percorso or fototag).replace("__ES1__", fotoordina)
+classi = (qui / "classi.js").read_text(encoding="utf-8")  # griglia e classi: le stesse nella prova guidata e in pannello.js
+p = p.replace("__CLASSI__", sicuro(classi))
 
 if percorso:
     dove = pathlib.Path.cwd()
@@ -48,4 +50,5 @@ if percorso:
 else:
     (radice / "storymap.html").write_text(s, encoding="utf-8")
     (radice / "prova-guidata.html").write_text(p, encoding="utf-8")
-    print("Fatto: storymap.html, prova-guidata.html")
+    (radice / "pannello.js").write_text((qui / "pannello-sorgente.js").read_text(encoding="utf-8").replace("__CLASSI__", classi), encoding="utf-8")
+    print("Fatto: storymap.html, prova-guidata.html, pannello.js")
