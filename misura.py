@@ -3,7 +3,8 @@
 e scrive un rapporto HTML: quante sono, quanti valori diversi, dove stanno,
 e in quale gradino della scala del pannello cadrebbero.
 
-Uso:  python3 misura.py <cartella del progetto> [--unita 4] [--out rapporto.html] [--json]
+Uso:  python3 misura.py <cartella del progetto> [--unita 4] [--token tokens.json] [--out rapporto.html] [--json]
+Con --token (il tokens.json del pannello) dice quali angoli, spazi e altezze stanno fuori dalla tabella per classe.
 Nessuna dipendenza. Legge soltanto: non modifica nessun file del progetto.
 """
 import argparse, colorsys, html, json, os, re, sys
@@ -210,12 +211,38 @@ def gradino(v, u):
     return nome, g
 
 
+TABELLA = ("angoli", "spazi", "dimensioni")
+DOVE = {"angolo": "angoli", "spazio": "spazi", "altezza": "dimensioni", "larghezza": "dimensioni",
+        "unita": "spazi", "margine": "spazi", "barra": "dimensioni"}
+
+
+def tabella(percorso):
+    """Dal tokens.json del pannello: i valori ammessi per angoli, spazi e dimensioni, in px."""
+    with open(percorso, encoding="utf-8") as f: j = json.load(f)
+    if not isinstance(j, dict): raise ValueError("il file non è un oggetto di token")
+    def px(x):
+        m = re.fullmatch(r"\s*(-?\d*\.?\d+)\s*(px|rem|em)?\s*", str(x.get("$value", ""))) if isinstance(x, dict) else None
+        return float(m.group(1)) * (16 if m.group(2) in ("rem", "em") else 1) if m else None
+    T = {"angoli": {0.0}, "spazi": {0.0, 2.0}, "dimensioni": set()}  # 2: il passo ammesso dentro i controlli piccoli
+    T["spazi"] |= {px(v) for v in (j.get("spazio") or {}).values()}
+    misure = [(m, v) for m, v in (j.get("griglia") or {}).items()]
+    misure += [(m, v) for cl in (j.get("classi") or {}).values() if isinstance(cl, dict) for m, v in cl.items()]
+    for m, v in misure:
+        if m in DOVE: T[DOVE[m]].add(px(v))
+    return {c: {x for x in v if x is not None} for c, v in T.items()}
+
+
+def in_tabella(cat, v, T):
+    # un angolo grandissimo (999px, 9999px) è un tondo pieno: una scelta voluta, non un valore a caso
+    return v in T[cat] or (cat == "angoli" and v >= 999)
+
+
 def fmt(v):
     if isinstance(v, str): return v
     return str(int(v)) if v == int(v) else f"{v:g}"
 
 
-def riassunto(trovate, con_nome, u):
+def riassunto(trovate, con_nome, u, T=None):
     per = defaultdict(list)
     for t in trovate: per[t[0]].append(t)
     out = {}
@@ -225,10 +252,12 @@ def riassunto(trovate, con_nome, u):
         out[cat] = {
             "usi": len(L), "diversi": len(c), "con_nome": con_nome.get(cat, 0),
             "valori": [{"valore": fmt(v), "usi": k,
-                        "gradino": (gradino(v, u) if cat == "spazi" and not isinstance(v, str) else None),
+                        "gradino": (gradino(v, u) if cat == "spazi" and not isinstance(v, str) and not T else None),
+                        "tabella": (in_tabella(cat, v, T) if T and cat in TABELLA and not isinstance(v, str) else None),
                         "dove": [f"{t[2]}:{t[3]}" for t in L if t[1] == v][:40]}
                        for v, k in sorted(c.items(), key=lambda x: tono(x[0]) if cat == "colori" else (isinstance(x[0], str), x[0]))],
         }
+    if T: out["fuori tabella"] = {c: [v["valore"] for v in out[c]["valori"] if v["tabella"] is False] for c in TABELLA}
     return out
 
 
@@ -259,7 +288,7 @@ section{border-top:1px solid var(--linea);padding:18px 0 10px}
 """
 
 
-def pagina(nome, cartella, R, u, file_letti, nomi_swift=0):
+def pagina(nome, cartella, R, u, file_letti, nomi_swift=0, token=None):
     tot = sum(R[c]["usi"] for c in CATEGORIE)
     nomi = sum(R[c]["con_nome"] for c in CATEGORIE) + nomi_swift
     importanti = R.get("!important", 0)
@@ -275,9 +304,13 @@ def pagina(nome, cartella, R, u, file_letti, nomi_swift=0):
          f"<div class='cifra'><b>{R['colori']['diversi']}</b><span>colori diversi</span></div>",
          f"<div class='cifra'><b>{nomi}</b><span>usi di valori con nome</span></div>",
          (f"<div class='cifra'><b>{importanti}</b><span>!important nel CSS</span></div>" if importanti else ""),
+         (f"<div class='cifra'><b>{sum(len(x) for x in R['fuori tabella'].values())}</b><span>valori fuori dalla tabella per classe</span></div>" if token else ""),
          "</div>",
          f"<p class='nota'>Scala del pannello con unità {u}: " + " · ".join(f"{n} {g}" for n, g in scala(u)) +
-         ". Per gli spazi la colonna a destra dice in quale gradino cadrebbe ogni valore: in verde se c'è già, in ocra se va spostato.</p>"]
+         ". Per gli spazi la colonna a destra dice in quale gradino cadrebbe ogni valore: in verde se c'è già, in ocra se va spostato.</p>"
+         if not token else
+         f"<p class='nota'>Tabella per classe da {html.escape(token)}: per angoli, spazi e dimensioni la colonna a destra dice se il valore "
+         "è nella tabella (verde) o fuori (ocra). Un valore fuori va portato a una classe, o diventa una riga nuova della tabella.</p>"]
     for cat, titolo in CATEGORIE.items():
         d = R[cat]
         unici = f" · {round(100 * d['diversi'] / d['usi'])}% unici" if d["usi"] else ""  # come lo «uniqueness ratio» di Project Wallace: più basso, più riuso
@@ -294,6 +327,8 @@ def pagina(nome, cartella, R, u, file_letti, nomi_swift=0):
             if v["gradino"]:
                 n_, gg = v["gradino"]; ok = fmt(gg) == v["valore"]
                 g = f"<span class='g{'' if ok else ' sposta'}'>{n_} {fmt(gg)}{'' if ok else ' ←'}</span>"
+            if v.get("tabella") is not None:
+                g = f"<span class='g{'' if v['tabella'] else ' sposta'}'>{'in tabella' if v['tabella'] else 'fuori tabella ←'}</span>"
             sw = f"<i class='sw' style='background:{html.escape(v['valore'])}'></i>" if cat == "colori" else ""
             lungo = " lungo" if cat in ("ombre", "font", "breakpoint") else " colore" if cat == "colori" else ""
             h.append(f"<details class='r{lungo}'><summary><span class='v'>{sw}{html.escape(v['valore'])}</span><span><span class='bar' style='display:block;width:{max(2, v['usi'] / mx * 100):.0f}%'></span></span>"
@@ -308,6 +343,7 @@ def main():
     a = argparse.ArgumentParser(description="Trova le misure scritte a mano in un progetto Swift, web o Python con Qt.")
     a.add_argument("cartella")
     a.add_argument("--unita", type=float, default=4, help="unità della scala degli spazi (predefinita 4)")
+    a.add_argument("--token", help="tokens.json del pannello: segna i valori fuori dalla tabella per classe")
     a.add_argument("--out", help="file HTML del rapporto (predefinito: misure-<nome>.html nella cartella corrente)")
     a.add_argument("--json", action="store_true", help="scrive anche il riassunto in JSON sullo standard output")
     x = a.parse_args()
@@ -316,14 +352,18 @@ def main():
         sys.exit(f"Cartella non trovata: {cart}")
     nome = os.path.basename(cart.rstrip(os.sep))
     trovate, con_nome, letti = leggi(cart)
-    R = riassunto(trovate, con_nome, x.unita)
+    T = None
+    if x.token:
+        try: T = tabella(os.path.expanduser(x.token))
+        except (OSError, ValueError) as e: sys.exit(f"Token non leggibili: {e}")
+    R = riassunto(trovate, con_nome, x.unita, T)
     R["!important"] = con_nome.get("!important", 0)
     R_nomi = con_nome.get("swift", 0)
     out = x.out or f"misure-{re.sub(r'[^A-Za-z0-9_-]+', '-', nome)}.html"
     with open(out, "w", encoding="utf-8") as f:
-        f.write(pagina(nome, cart, R, x.unita, letti, R_nomi))
+        f.write(pagina(nome, cart, R, x.unita, letti, R_nomi, x.token))
     if x.json:
-        print(json.dumps({c: {k: R[c][k] for k in ("usi", "diversi", "con_nome")} | {"valori": [(v["valore"], v["usi"]) for v in R[c]["valori"]]} for c in CATEGORIE} | {"!important": R["!important"]}, ensure_ascii=False))
+        print(json.dumps({c: {k: R[c][k] for k in ("usi", "diversi", "con_nome")} | {"valori": [(v["valore"], v["usi"]) for v in R[c]["valori"]]} for c in CATEGORIE} | {"!important": R["!important"]} | ({"fuori tabella": R["fuori tabella"]} if T else {}), ensure_ascii=False))
     print(f"Rapporto: {os.path.abspath(out)}", file=sys.stderr)
 
 
