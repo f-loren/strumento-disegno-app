@@ -4,13 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sistema di misure</title>
-<meta name="description" content="Campionario del sistema di misure: gradini delle distanze, scala dei caratteri, classi, icone, angoli, griglia, proporzioni, durate e livelli, regolabili col pannello «Misure» e da copiare come token.">
+<meta name="description" content="Campionario del sistema di misure: gradini delle distanze, scala dei caratteri, classi, icone, angoli, griglia, proporzioni, durate, livelli e ombre, regolabili col pannello «Misure» e da copiare come token.">
 <style>
 /* I valori del sistema: generati da genera.py dal tokens.json (qui esempi/tokens-web.json). Per un progetto si incolla il suo :root. */
 __ROOT__
 /* della pagina, non del sistema */
-:root{color-scheme:light;--filo:1px;--contorno:2px;--pillola:999px;--spazio-filo:calc(var(--griglia-unita)/2);
-  --ombra:0 0 0 var(--filo) rgb(0 0 0/.08),0 var(--filo) var(--contorno) rgb(0 0 0/.04),0 var(--spazio-2) var(--spazio-5) rgb(0 0 0/.06)}
+:root{color-scheme:light;--filo:1px;--contorno:2px;--pillola:999px;--spazio-filo:calc(var(--griglia-unita)/2)}
 
 *{box-sizing:border-box}
 html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
@@ -28,7 +27,7 @@ h3{font:var(--peso-titolo-3) var(--corpo-secondario)/var(--interlinea-secondario
 .sotto{color:var(--colore-grigio);max-width:68ch;margin-top:var(--spazio-2);text-wrap:pretty}
 .nota{font:var(--peso-secondario) var(--corpo-secondario)/var(--interlinea-secondario) var(--carattere-famiglia);color:var(--colore-grigio)}
 section{margin-top:var(--spazio-12)}
-.scheda{background:var(--colore-superficie);border-radius:var(--scheda-angolo);box-shadow:var(--ombra);padding:var(--scheda-spazio);margin-top:var(--spazio-5)}
+.scheda{background:var(--colore-superficie);border-radius:var(--scheda-angolo);box-shadow:var(--ombra-bassa);padding:var(--scheda-spazio);margin-top:var(--spazio-5)}
 .fila{display:flex;flex-wrap:wrap;align-items:center;gap:var(--spazio-3)}
 .gruppi{display:grid;gap:var(--spazio-6);margin-top:var(--spazio-5);align-items:start;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--larghezza-scheda)),1fr))}
 .gruppi>div{display:grid;gap:var(--spazio-3);align-content:start;min-width:0;margin-top:0}
@@ -59,7 +58,7 @@ tr:last-child td{border-bottom:0}
 .riga b{font-weight:var(--peso-testo);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .riga span{color:var(--colore-grigio);font:var(--peso-secondario) var(--corpo-secondario)/var(--interlinea-secondario) var(--carattere-famiglia)}
 .tondo-icona{display:grid;place-items:center;width:var(--pulsante-altezza);height:var(--pulsante-altezza);border-radius:var(--pillola);background:color-mix(in srgb,var(--colore-accento) 10%,var(--colore-superficie));color:var(--colore-accento);flex:none}
-.foglio{border-radius:var(--pannello-angolo);background:var(--colore-superficie);box-shadow:var(--ombra);padding:var(--spazio-6)}
+.foglio{border-radius:var(--pannello-angolo);background:var(--colore-superficie);box-shadow:var(--ombra-alta);padding:var(--spazio-6)}
 .foglio{display:grid;gap:var(--spazio-3)}
 .foglio .fila{justify-content:flex-end}
 .titolo-foglio{font:var(--peso-titolo-2) var(--corpo-titolo-2)/var(--interlinea-titolo-2) var(--carattere-famiglia)}
@@ -83,7 +82,7 @@ tr:last-child td{border-bottom:0}
 .forme{display:grid;gap:var(--spazio-5);grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--miniatura-larghezza)),1fr))}
 .forma{display:grid;gap:var(--spazio-2);align-content:start}
 .schermo{display:flex;gap:var(--spazio-1);height:calc(var(--spazio-12)*2);padding:var(--spazio-2);border-radius:var(--miniatura-angolo);background:var(--colore-velo)}
-.schermo i{display:block;border-radius:var(--segno-angolo);background:var(--colore-superficie);box-shadow:var(--ombra);flex:1;min-width:0}
+.schermo i{display:block;border-radius:var(--segno-angolo);background:var(--colore-superficie);box-shadow:var(--ombra-bassa);flex:1;min-width:0}
 .schermo .stretto{flex:0 0 22%}
 .schermo .largo{flex:0 0 28%}
 .schermo.uno{justify-content:center}
@@ -97,6 +96,9 @@ tr:last-child td{border-bottom:0}
 .livelli li:last-child{border-bottom:0}
 .livelli b{min-width:var(--spazio-12)}
 .livelli span{color:var(--colore-grigio)}
+.ombre{display:grid;grid-template-columns:repeat(auto-fit,minmax(var(--larghezza-scheda),1fr));gap:var(--spazio-5)}
+.ombre .scheda{display:flex;flex-direction:column;gap:var(--spazio-1)}.ombre span{color:var(--colore-grigio)}
+.ombra-alta{box-shadow:var(--ombra-alta)}
 code{font-size:var(--corpo-secondario)}
 @media (max-width:520px){:root{--griglia-margine:var(--spazio-4)}}
 </style>
@@ -192,9 +194,10 @@ code{font-size:var(--corpo-secondario)}
 </section>
 
 <section aria-labelledby="t-livelli">
-  <h2 id="t-livelli">Livelli</h2>
+  <h2 id="t-livelli">Livelli e ombre</h2>
   <p class="sotto">Che cosa sta sopra a che cosa, con un nome al posto di un numero scelto sul momento.</p>
   <div class="scheda"><ol class="livelli" id="livelli"></ol></div>
+  <div class="ombre"><div class="scheda ombra-bassa"><b>ombra-bassa</b><span>schede e righe sollevate</span></div><div class="scheda ombra-alta"><b>ombra-alta</b><span>fogli, menu e avvisi</span></div></div>
 </section>
 
 <section aria-labelledby="t-controllo">

@@ -72,7 +72,16 @@ HEX = re.compile(r"#[0-9a-fA-F]{3,8}\b")
 FUNZ_COLORE = re.compile(r"(?:rgba?|hsla?)\([^)]*\)")
 MEDIA = re.compile(r"\((min|max)-width\s*:\s*(\d*\.?\d+)(px|em|rem)\s*\)")
 SVG_LARGO = re.compile(r"<svg\b[^>]*?\swidth=[\"']?(\d*\.?\d+)(?:px)?(?![\w%.])")
-SVG_TRATTO = re.compile(r"\bstroke-width=[\"']?(\d*\.?\d+)")
+SVG_PEZZI = re.compile(r"<svg\b[^>]*>|</svg>|\bstroke-width=[\"']?(\d*\.?\d+)")
+SVG_VIEWBOX = re.compile(r"viewBox=[\"']\s*-?[\d.]+[\s,]+-?[\d.]+[\s,]+([\d.]+)")
+
+
+def _illustrazione(tag):
+    """Un <svg> largo più di 48 (o in percentuale, o con un viewBox largo senza width) è un disegno, non un'icona."""
+    m = re.search(r"\swidth=[\"']?(\d*\.?\d+)(%?)", tag)
+    if m: return bool(m.group(2)) or float(m.group(1)) > 48
+    v = SVG_VIEWBOX.search(tag)
+    return bool(v) and float(v.group(1)) > 48
 VAR = re.compile(r"var\(\s*(--[\w-]+)")
 IMPORTANTE = re.compile(r"!\s*important")
 
@@ -132,13 +141,21 @@ def leggi(cartella, includi=(), icona=None):
 
 
 def _icone(righe, rel, trovate, icona, e_html):
-    """Grandezze e spessori delle icone scritti nel markup (<svg width="16" stroke-width="2">) o passati a un aiuto del progetto."""
+    """Grandezze e spessori delle icone scritti nel markup (<svg width="16" stroke-width="2">) o passati a un aiuto del progetto.
+    I tratti dentro un'illustrazione (copertine, disegni) non sono tratti d'icona: non si contano."""
+    disegno = False
     for n, r in enumerate(righe, 1):
         if e_html:
             for x in SVG_LARGO.findall(r):
                 # più larga è un'illustrazione o un logo; larga 0 è il foglio nascosto dei <symbol>
                 if 0 < float(x) <= 48: trovate.append(("icone", float(x), rel, n, r.strip()))
-            for x in SVG_TRATTO.findall(r): trovate.append(("tratti", float(x), rel, n, r.strip()))
+            for m in SVG_PEZZI.finditer(r):
+                if m.group(0).startswith("<svg"):
+                    disegno = _illustrazione(m.group(0))
+                    t = re.search(r"\bstroke-width=[\"']?(\d*\.?\d+)", m.group(0))  # il tratto scritto sull'<svg> stesso
+                    if t and not disegno: trovate.append(("tratti", float(t.group(1)), rel, n, r.strip()))
+                elif m.group(0) == "</svg>": disegno = False
+                elif not disegno: trovate.append(("tratti", float(m.group(1)), rel, n, r.strip()))
         for m in (icona.finditer(r) if icona else ()):
             for cat, x in zip(("icone", "tratti"), m.groups()):
                 if x: trovate.append((cat, float(x), rel, n, r.strip()))
@@ -273,7 +290,7 @@ def gradino(v, u):
     return nome, g
 
 
-TABELLA = ("angoli", "spazi", "altezze", "larghezze", "testo", "durate", "livelli", "breakpoint", "icone", "tratti")
+TABELLA = ("angoli", "spazi", "altezze", "larghezze", "testo", "durate", "livelli", "breakpoint", "icone", "tratti", "ombre")
 
 
 def tabella(percorso):
@@ -301,23 +318,29 @@ def tabella(percorso):
     for v in ogg(j.get("durata")).values(): metti("durate", v)
     for v in ogg(j.get("livello")).values(): metti("livelli", v)
     for v in ogg(j.get("rottura")).values(): metti("breakpoint", v)
+    # con un gruppo ombra nei token, un'ombra si scrive solo come var(--ombra-…): ogni ombra scritta per esteso è fuori
+    if ogg(j.get("ombra")): T["ombre"] = set()
     for m, v in ogg(j.get("icona")).items():
         if m.endswith("-tratto"): metti("tratti", v)
         elif m != "tratto":
             for cat in ("icone", "altezze", "larghezze"): metti(cat, v)  # .ic{width:16px;height:16px}
-    # sempre ammessi: zero, il filetto da 1 e il passo di 2 dentro i controlli piccoli
-    for cat, base in (("angoli", {0.0}), ("spazi", {0.0, 1.0, 2.0}), ("altezze", {0.0, 1.0}), ("larghezze", {0.0, 1.0}),
-                      ("durate", {0.0}), ("livelli", {0.0})):
-        if cat in T: T[cat] |= base
     return dict(T)
+
+
+# sempre ammessi, con o senza token: zero, il filetto da 1, il passo di 2 dentro i controlli piccoli,
+# e 0.01ms o 1e-05s, il movimento spento di «riduci movimento»
+SEMPRE = {"angoli": {0.0}, "spazi": {0.0, 1.0, 2.0}, "altezze": {0.0, 1.0}, "larghezze": {0.0, 1.0}, "durate": {0.0}, "livelli": {0.0}}
+
+
+def sempre(cat, v):
+    return not isinstance(v, str) and (v in SEMPRE.get(cat, ()) or (cat == "durate" and v < .02))
 
 
 def in_tabella(cat, v, T):
     if cat == "breakpoint": v = float(re.search(r"\d*\.?\d+", v).group())
     # un angolo grandissimo (999px, 9999px) è un tondo pieno: una scelta voluta, non un valore a caso
     # max-width: 519.98px è il 520 dei token meno un soffio (così due regole non si sovrappongono);
-    # 0.01ms o 1e-05s è il movimento spento di «riduci movimento»
-    return (v in T[cat] or (cat == "angoli" and v >= 999) or (cat == "durate" and v < .02)
+    return (v in T[cat] or sempre(cat, v) or (cat == "angoli" and v >= 999)
             or (cat == "breakpoint" and any(abs(v - t) <= .05 for t in T[cat])))
 
 
@@ -335,9 +358,11 @@ def riassunto(trovate, con_nome, u, T=None):
         c = Counter(t[1] for t in L)
         out[cat] = {
             "usi": len(L), "diversi": len(c), "con_nome": con_nome.get(cat, 0),
+            # a mano davvero: senza i valori sempre ammessi e senza le rotture dei token (una @media non accetta var())
+            "a_mano": sum(1 for t in L if not sempre(cat, t[1]) and not (cat == "breakpoint" and T and cat in T and in_tabella(cat, t[1], T))),
             "valori": [{"valore": fmt(v), "usi": k,
                         "gradino": (gradino(v, u) if cat == "spazi" and not isinstance(v, str) and not T else None),
-                        "tabella": (in_tabella(cat, v, T) if T and cat in T and (cat == "breakpoint" or not isinstance(v, str)) else None),
+                        "tabella": (in_tabella(cat, v, T) if T and cat in T and (cat in ("breakpoint", "ombre") or not isinstance(v, str)) else None),
                         "dove": [f"{t[2]}:{t[3]}" for t in L if t[1] == v][:40]}
                        for v, k in sorted(c.items(), key=lambda x: tono(x[0]) if cat == "colori" else (isinstance(x[0], str), x[0]))],
         }
@@ -453,7 +478,7 @@ def main():
     with open(out, "w", encoding="utf-8") as f:
         f.write(pagina(nome, cart, R, x.unita, letti, R_nomi, x.token))
     if x.json:
-        print(json.dumps({c: {k: R[c][k] for k in ("usi", "diversi", "con_nome")} | {"valori": [(v["valore"], v["usi"]) for v in R[c]["valori"]]} for c in CATEGORIE} | {"!important": R["!important"]} | ({"fuori tabella": R["fuori tabella"]} if T else {}), ensure_ascii=False))
+        print(json.dumps({c: {k: R[c][k] for k in ("usi", "a_mano", "diversi", "con_nome")} | {"valori": [(v["valore"], v["usi"]) for v in R[c]["valori"]]} for c in CATEGORIE} | {"!important": R["!important"]} | ({"fuori tabella": R["fuori tabella"]} if T else {}), ensure_ascii=False))
     print(f"Rapporto: {os.path.abspath(out)}", file=sys.stderr)
     errori = []
     if x.severo:
@@ -463,8 +488,10 @@ def main():
         try:
             with open(os.path.expanduser(x.prima), encoding="utf-8") as f: P = json.load(f)
         except (OSError, ValueError) as e: sys.exit(f"Conto di prima non leggibile: {e}")
-        errori += [f"{c}: {R[c]['usi']} misure a mano, prima {P[c]['usi']}" for c in CATEGORIE
-                   if isinstance(P.get(c), dict) and R[c]["usi"] > P[c].get("usi", 0)]
+        # conti nuovi: a_mano; conti salvati prima del 20/12: usi (che contano anche gli zeri, quindi il confronto è più largo)
+        chiave = lambda c: "a_mano" if "a_mano" in P[c] else "usi"
+        errori += [f"{c}: {R[c][chiave(c)]} misure a mano, prima {P[c][chiave(c)]}" for c in CATEGORIE
+                   if isinstance(P.get(c), dict) and R[c][chiave(c)] > P[c].get(chiave(c), 0)]
         if isinstance(P.get("dimensioni"), dict) and "altezze" not in P:  # conto salvato prima che altezze e larghezze si separassero
             d = R["altezze"]["usi"] + R["larghezze"]["usi"]
             if d > P["dimensioni"].get("usi", 0): errori.append(f"altezze e larghezze: {d} misure a mano, prima {P['dimensioni']['usi']} dimensioni")

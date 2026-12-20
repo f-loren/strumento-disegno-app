@@ -53,7 +53,8 @@ CSS = """:root{--f15:0.882rem;--corpo-testo:17px;--spazio-4:16px;--corpo-titolo-
 @media (prefers-reduced-motion:reduce){.a{transition-duration:0.01ms}}
 .filetto{height:1px;border-top:1px solid}
 """
-HTML = """<svg class="ic" width="18" height="18" stroke-width="2.2"></svg><svg class="logo" width="100%"></svg><svg width="120"></svg><svg width="0" height="0"></svg>
+HTML = """<svg class="ic" width="18" height="18" stroke-width="2.2"></svg><svg class="logo" width="100%"></svg><svg width="120"></svg><svg width="0" height="0"></svg><svg viewBox="0 0 320 180"><path stroke-width="1.2"/></svg>
+<svg width="100%"><path stroke-width="3"/></svg>
 <span>{{ic "plus" 22 2.4}}</span><span>{{ic .Icona 26}}</span>"""
 tok = {"spazio": {"3": px(12), "4": px(16)}, "classi": {"pulsante": {"altezza": px(36)}}, "corpo": {"testo": px(17)},
        "larghezza": {"scheda": px(240)}, "durata": {"normale": {"$type": "duration", "$value": "200ms"}, "foglio": {"$type": "duration", "$value": "350ms"}},
@@ -70,11 +71,14 @@ with tempfile.TemporaryDirectory() as d:
     assert got["nomi-numero"] == ["--f15"] and con_nome["testo"] == 1, (got, con_nome)  # var(--corpo-testo) resta con nome
     assert got["altezze"] == [36, 1] and got["larghezze"] == [120] and got["colonne"] == ["240px 1fr"] and con_nome["colonne"] == 1
     assert sorted(got["icone"]) == [18, 22, 26] and sorted(got["tratti"]) == [2.2, 2.4], got
+    R0 = misura.riassunto(trovate, con_nome, 4)
+    assert R0["altezze"]["a_mano"] == 1 and R0["altezze"]["usi"] == 2 and R0["durate"]["a_mano"] == R0["durate"]["usi"] - 1, R0["durate"]  # 0.01ms non è a mano
     assert 7 not in got["spazi"]  # docs si salta
     assert 7 in [v for c, v, *_ in misura.leggi(d, includi=["docs"])[0] if c == "spazi"]
     tf = os.path.join(d, "tokens.json"); json.dump(tok, open(tf, "w"))
     R = misura.riassunto(trovate, con_nome, 4, misura.tabella(tf))
     F = R["fuori tabella"]
+    assert R["breakpoint"]["a_mano"] == 0 and R["breakpoint"]["usi"] == 2, R["breakpoint"]  # le rotture dei token non sono a mano
     assert F["spazi"] == [] and F["altezze"] == [] and F["larghezze"] == ["120"] and F["durate"] == [] and F["livelli"] == [] \
         and F["breakpoint"] == [] and F["icone"] == ["18", "22", "26"] and F["tratti"] == ["2.2", "2.4"], F
     corri = lambda *a: subprocess.run([sys.executable, misura.__file__, os.path.join(d, "web"), "--out", os.path.join(d, "r.html"), *a],
@@ -87,4 +91,10 @@ with tempfile.TemporaryDirectory() as d:
     open(os.path.join(d, "web", "altro.css"), "w").write(".z{margin:5px}")
     esito = corri("--prima", conto)
     assert esito.returncode == 1 and "spazi" in esito.stderr, esito.stderr
+# con il gruppo ombra nei token, un'ombra scritta per esteso è fuori; var(--ombra-bassa) no
+with tempfile.TemporaryDirectory() as d:
+    open(os.path.join(d, "a.css"), "w").write(".a{box-shadow:0 1px 2px #0002}.b{box-shadow:var(--ombra-bassa)}")
+    tf = os.path.join(d, "t.json"); json.dump({"ombra": {"bassa": {"$type": "shadow", "$value": "0 1px 2px #0002"}}}, open(tf, "w"))
+    tr, cn, _ = misura.leggi(d)
+    assert misura.riassunto(tr, cn, 4, misura.tabella(tf))["fuori tabella"]["ombre"] == ["0 1px 2px #0002"]
 print("ok")

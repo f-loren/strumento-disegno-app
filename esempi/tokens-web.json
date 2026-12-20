@@ -396,5 +396,46 @@
         1
       ]
     }
+  },
+  "ombra": {
+    "$description": "Due livelli: bassa per schede e righe sollevate, alta per fogli, menu e avvisi. Nel codice solo var(--ombra-…).",
+    "bassa": {
+      "$type": "shadow",
+      "$value": [
+        {
+          "offsetX": "0px",
+          "offsetY": "0px",
+          "blur": "0px",
+          "spread": "1px",
+          "color": "#0000000f"
+        },
+        {
+          "offsetX": "0px",
+          "offsetY": "1px",
+          "blur": "2px",
+          "spread": "0px",
+          "color": "#0000000a"
+        }
+      ]
+    },
+    "alta": {
+      "$type": "shadow",
+      "$value": [
+        {
+          "offsetX": "0px",
+          "offsetY": "0px",
+          "blur": "0px",
+          "spread": "1px",
+          "color": "#00000014"
+        },
+        {
+          "offsetX": "0px",
+          "offsetY": "8px",
+          "blur": "20px",
+          "spread": "0px",
+          "color": "#0000000f"
+        }
+      ]
+    }
   }
 }
