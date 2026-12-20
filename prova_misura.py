@@ -24,7 +24,7 @@ with tempfile.TemporaryDirectory() as d:
     trovate, con_nome, letti = misura.leggi(d)
 got = {}
 for cat, v, *_ in trovate: got.setdefault(cat, []).append(v)
-atteso = {"dimensioni": [320, 240, 40], "spazi": [8, 8, 8, 8, 6, 12], "testo": [13, 12], "durate": [0.25],
+atteso = {"larghezze": [320, 40], "altezze": [240], "spazi": [8, 8, 8, 8, 6, 12], "testo": [13, 12], "durate": [0.25],
           "font": ["Jost"], "colori": ["#aabbcc", "rgb(20,30,40)", "#aabbcc"], "angoli": [4]}
 for cat, valori in atteso.items():
     assert sorted(got.get(cat, []), key=str) == sorted(valori, key=str), (cat, got.get(cat))
@@ -40,5 +40,48 @@ try:
     R = misura.riassunto(trovate, con_nome, 4, misura.tabella(tok))
 finally:
     os.remove(tok)
-assert R["fuori tabella"] == {"angoli": [], "spazi": ["6"], "dimensioni": ["240", "320"]}, R["fuori tabella"]
+assert R["fuori tabella"] == {"angoli": [], "spazi": ["6"], "altezze": ["240"], "larghezze": ["320"]}, R["fuori tabella"]
+
+# web: nomi che ripetono il numero, icone, colonne, altezze e larghezze, durate, cartelle saltate, controllo che blocca
+import subprocess
+CSS = """:root{--f15:0.882rem;--corpo-testo:17px;--spazio-4:16px;--corpo-titolo-3:19px}
+.a{font-size:var(--f15);padding:var(--spazio-4);height:36px;width:120px;transition:opacity .2s}
+.b{font:var(--corpo-testo) sans-serif;grid-template-columns:240px 1fr;z-index:20}
+.c{grid-template-columns:repeat(auto-fill,minmax(var(--larghezza-scheda),1fr))}
+@media (max-width:760px){.a{padding:12px}}
+"""
+HTML = """<svg class="ic" width="18" height="18" stroke-width="2.2"></svg>
+<span>{{ic "plus" 22 2.4}}</span><span>{{ic .Icona 26}}</span>"""
+tok = {"spazio": {"3": px(12), "4": px(16)}, "classi": {"pulsante": {"altezza": px(36)}}, "corpo": {"testo": px(17)},
+       "larghezza": {"scheda": px(240)}, "durata": {"normale": {"$type": "duration", "$value": "200ms"}},
+       "livello": {"barra": {"$type": "number", "$value": 20}}, "rottura": {"media": px(760)},
+       "icona": {"piccola": px(16), "media": px(20), "piccola-tratto": px(2.25)}}
+with tempfile.TemporaryDirectory() as d:
+    os.makedirs(os.path.join(d, "web")); os.makedirs(os.path.join(d, "docs"))
+    open(os.path.join(d, "web", "stile.css"), "w").write(CSS)
+    open(os.path.join(d, "web", "pagina.html"), "w").write(HTML)
+    open(os.path.join(d, "docs", "prova.css"), "w").write(".x{padding:7px}")
+    trovate, con_nome, _ = misura.leggi(d, icona=r'ic \S+ (\d+)(?: ([\d.]+))?')
+    got = {}
+    for cat, v, *_ in trovate: got.setdefault(cat, []).append(v)
+    assert got["nomi-numero"] == ["--f15"] and con_nome["testo"] == 1, (got, con_nome)  # var(--corpo-testo) resta con nome
+    assert got["altezze"] == [36] and got["larghezze"] == [120] and got["colonne"] == ["240px 1fr"] and con_nome["colonne"] == 1
+    assert sorted(got["icone"]) == [18, 22, 26] and sorted(got["tratti"]) == [2.2, 2.4], got
+    assert 7 not in got["spazi"]  # docs si salta
+    assert 7 in [v for c, v, *_ in misura.leggi(d, includi=["docs"])[0] if c == "spazi"]
+    tf = os.path.join(d, "tokens.json"); json.dump(tok, open(tf, "w"))
+    R = misura.riassunto(trovate, con_nome, 4, misura.tabella(tf))
+    F = R["fuori tabella"]
+    assert F["spazi"] == [] and F["altezze"] == [] and F["larghezze"] == ["120"] and F["durate"] == [] and F["livelli"] == [] \
+        and F["breakpoint"] == [] and F["icone"] == ["18", "22", "26"] and F["tratti"] == ["2.2", "2.4"], F
+    corri = lambda *a: subprocess.run([sys.executable, misura.__file__, os.path.join(d, "web"), "--out", os.path.join(d, "r.html"), *a],
+                                      capture_output=True, text=True)
+    assert corri().returncode == 0
+    esito = corri("--token", tf, "--severo")
+    assert esito.returncode == 1 and "--f15" in esito.stderr and "larghezze" in esito.stderr, esito.stderr
+    conto = os.path.join(d, "conto.json"); open(conto, "w").write(corri("--json").stdout)
+    assert corri("--prima", conto).returncode == 0
+    open(os.path.join(d, "web", "altro.css"), "w").write(".z{margin:5px}")
+    esito = corri("--prima", conto)
+    assert esito.returncode == 1 and "spazi" in esito.stderr, esito.stderr
 print("ok")

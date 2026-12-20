@@ -1,21 +1,24 @@
-/* pannello.js: regolare griglia e misure per classe sopra un mockup HTML o una pagina web, con lo stesso
-   tokens.json della prova guidata. Uso: <script src="pannello.js"></script> in fondo alla pagina.
-   La pagina usa le variabili --griglia-*, --spazio-*, --pulsante-*, --campo-*, --riga-*, --scheda-*,
-   --pannello-*, --miniatura-* e --accento (elenco nel README). Generato da sorgenti/build.py: non si modifica a mano. */
+/* pannello.js: regolare il sistema di misure (griglia, classi, caratteri, icone, larghezze, punti di rottura, durate) sopra un mockup
+   HTML o una pagina web, con lo stesso tokens.json della prova guidata. Uso: <script src="pannello.js"></script> in fondo alla pagina.
+   La pagina usa le variabili --<gruppo>-<misura> su :root (elenco nel README). Generato da sorgenti/build.py: non si modifica a mano. */
 (()=>{
 __CLASSI__
 const radice=document.documentElement,chiave="pannello-misure:"+location.pathname,esa=/^#[0-9a-f]{6}$/i;
+/* l'accento: --colore-accento (nome di genera.py), o --accento nelle pagine fatte prima */
+const accento=getComputedStyle(radice).getPropertyValue("--colore-accento").trim()?"--colore-accento":"--accento";
 let importato=null;
 /* si parte dai valori che la pagina ha già: aprire il pannello non cambia il mockup */
-/* le variabili si leggono su :root (px, rem o em); i gradini --spazio-* della pagina si tengono finché non si tocca l'unità;
+/* le variabili si leggono su :root (px, rem, em, ms o numero); i gradini --spazio-* della pagina si tengono finché non si tocca l'unità;
    un valore fuori dai limiti dei cursori si segnala, non si cambia in silenzio */
 let spazioPagina={},fuori=[];
-function dallaPagina(){const cs=getComputedStyle(radice),v={},num=n=>pxDi({$value:cs.getPropertyValue(n)});fuori=[];spazioPagina={};
- MISURE.forEach(([k,c,m])=>{const n=num(`--${c}-${m}`);if(!Number.isFinite(n))return;v[k]=n;
-  const[a,b]=LIMITI_MISURE[k];if(n<a||n>b)fuori.push(`--${c}-${m} ${n}px`)});
+function dallaPagina(){const cs=getComputedStyle(radice),v={},num=n=>pxDi(cs.getPropertyValue(n));fuori=[];spazioPagina={};
+ MISURE.forEach(([k,g,m])=>{const n=num(`--${g}-${m}`);if(!Number.isFinite(n))return;v[k]=n;
+  const[a,b]=LIMITI_MISURE[k];if(n>=999&&ALTEZZA_DI[k])v[k]=b;else if(n<a||n>b)fuori.push(`--${g}-${m} ${n}`)});
  GRADINI.forEach(g=>{const n=num("--spazio-"+g);if(Number.isFinite(n))spazioPagina[g]={$type:"dimension",$value:n+"px"}});
- if(v.u===undefined&&spazioPagina.minimo)v.u=num("--spazio-minimo");
- const a=cs.getPropertyValue("--accento").trim();return {...PARTENZA_MISURE,...limita(v),acc:esa.test(a)?a.toLowerCase():null}}
+ if(v.u===undefined){const n=num("--spazio-1")||num("--spazio-minimo");if(n)v.u=n}
+ const a=cs.getPropertyValue(accento).trim();return {...PARTENZA_MISURE,...limita(v),acc:esa.test(a)?a.toLowerCase():null}}
+/* il corpo del pulsante è un gradino della scala dei corpi, non un numero libero: il ruolo più vicino */
+const ruolo=n=>{const c=scala(T).map(s=>s.corpo);return c.reduce((a,x,i)=>Math.abs(x-n)<Math.abs(c[a]-n)?i:a,0)};
 /* scelti: solo i valori toccati, che sono gli unici che il pannello scrive nella pagina */
 let T=dallaPagina(),scelti={};
 try{const s=JSON.parse(localStorage.getItem(chiave)||"{}");scelti=limita(s);if(esa.test(s.acc))scelti.acc=s.acc}catch(_){}
@@ -25,19 +28,23 @@ const host=document.createElement("pannello-misure");
 /* in linea e !important: le regole della pagina (div{position:relative}, *{…}) non devono spostarlo */
 host.style.cssText="all:initial!important;position:fixed!important;right:16px!important;bottom:16px!important;z-index:2147483647!important;display:block!important";
 const sh=host.attachShadow({mode:"open"});
-let h="",cl="";
-MISURE.forEach(([k,c,m,a,b,p])=>{if(c!==cl){h+=`<h3>${NOMI_CLASSI[c]}</h3>`;cl=c}const n=NOMI_MISURE[m];
- h+=`<label class="cur"><span>${n}</span><input type="range" data-k="${k}" min="${a}" max="${b}" step="${p}" aria-label="${NOMI_CLASSI[c]}, ${n.toLowerCase()}"><input type="number" data-k="${k}" min="${a}" max="${b}" step="${p}" aria-label="${NOMI_CLASSI[c]}, ${n.toLowerCase()} in px"></label>`});
+let h="",gl="";
+MISURE.forEach(([k,g,m,a,b,p])=>{if(g!==gl){h+=`${gl?"</details>":""}<details${gl?"":" open"}><summary>${NOMI_CLASSI[g]}</summary>`;gl=g}const n=NOMI_MISURE[m];
+ h+=`<label class="cur"><span data-n="${k}">${n}</span><input type="range" data-k="${k}" min="${a}" max="${b}" step="${p}" aria-label="${NOMI_CLASSI[g]}, ${n.toLowerCase()}"><input type="number" data-k="${k}" min="${a}" max="${b}" step="${p}" aria-label="${NOMI_CLASSI[g]}, ${n.toLowerCase()}"></label>`});
+h+="</details>";
 sh.innerHTML=`<style>
 *{box-sizing:border-box}:host{all:initial;position:fixed;right:16px;bottom:16px;z-index:2147483647;font:400 13px/1.35 -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;color:#1d1d1f}
+/* il carattere sugli elementi e non su :host: lo stile in linea all:initial!important dell'host lo cancellerebbe */
+#apri,#p{font:400 13px/1.35 -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;color:#1d1d1f}
 button{font:inherit;color:inherit;cursor:pointer;border:1px solid rgb(0 0 0/.15);background:#fff;border-radius:8px;height:30px;padding:0 10px}
 #apri{box-shadow:0 4px 14px rgb(0 0 0/.18);font-weight:500}
 #p{display:none;width:300px;max-height:min(78vh,720px);overflow:auto;background:#fcfbf9;border:1px solid rgb(0 0 0/.12);border-radius:14px;box-shadow:0 18px 50px -12px rgb(0 0 0/.35);padding:12px 14px}
 :host([aperto]) #p{display:block}:host([aperto]) #apri{display:none}
 header{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}h2{font-size:15px;font-weight:600;margin:0}
-h3{font-size:12px;font-weight:600;color:#6e6e73;margin:12px 0 4px}
-.cur{display:grid;grid-template-columns:96px 1fr 52px;gap:8px;align-items:center;min-height:30px}
-.cur input[type=number]{width:52px;height:26px;border:1px solid rgb(0 0 0/.15);border-radius:6px;padding:0 4px;font:inherit;font-variant-numeric:tabular-nums}
+h3,summary{font-size:12px;font-weight:600;color:#6e6e73;margin:12px 0 4px}summary{cursor:pointer;min-height:24px;display:flex;align-items:center}
+.cur{display:grid;grid-template-columns:96px 1fr 66px;gap:8px;align-items:center;min-height:30px}
+.cur input[type=range]{min-width:0;width:100%;margin:0}
+.cur input[type=number]{width:66px;height:26px;border:1px solid rgb(0 0 0/.15);border-radius:6px;padding:0 4px;font:inherit;font-variant-numeric:tabular-nums}
 .az{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}#stato{min-height:18px;color:#6e6e73;margin:8px 0 0}
 :focus-visible{outline:2px solid #0a7aff;outline-offset:2px}
 </style>
@@ -50,16 +57,19 @@ h3{font-size:12px;font-weight:600;color:#6e6e73;margin:12px 0 4px}
 </section>`;
 const $=q=>sh.querySelector(q),$$=q=>sh.querySelectorAll(q),stato=t=>$("#stato").textContent=t;
 
-function mostra(){$$("input[data-k]").forEach(i=>i.value=T[i.dataset.k]);$("#acc").value=T.acc||"#0a7aff"}
-function applica(){const tocca=new Set(MISURE.filter(m=>m[0] in scelti).map(m=>`--${m[1]}-${m[2]}`));
- if("u" in scelti)GRADINI.forEach(n=>tocca.add("--spazio-"+n));
- variabili(T).forEach(([n,v])=>{if(tocca.has(n))radice.style.setProperty(n,v)});if(scelti.acc)radice.style.setProperty("--accento",scelti.acc);
+function mostra(){$$("input[data-k]").forEach(i=>i.value=T[i.dataset.k]);$("#acc").value=T.acc||"#0a7aff";
+ Object.keys(ALTEZZA_DI).forEach(k=>$(`[data-n="${k}"]`).textContent=pillola(T,k)?"Angolo: pillola":"Angolo")}
+function applica(){const toccati=new Set(Object.keys(scelti));
+ variabili(T).forEach(([n,v,dip])=>{if(dip.some(k=>toccati.has(k)))radice.style.setProperty(n,v)});if(scelti.acc)radice.style.setProperty(accento,scelti.acc);
  mostra();try{localStorage.setItem(chiave,JSON.stringify(scelti))}catch(_){}}
-const cambia=v=>{Object.assign(scelti,v);Object.assign(T,v);applica()};
-/* i token: quelli aperti (con ciò che il pannello non regola, come curve e icone) più i valori di qui sopra */
+const cambia=v=>{const r=ruolo(T.pc);Object.assign(scelti,v);Object.assign(T,v);
+ /* cambiata la scala, il pulsante resta nel suo ruolo (secondario resta secondario) */
+ if("pc" in v||"cb" in v||"cq" in v)scelti.pc=T.pc=scala(T)["pc" in v?ruolo(T.pc):r].corpo;applica()};
+/* i token: quelli aperti (con ciò che il pannello non regola, come colori e curve) più i valori di qui sopra */
 function token(){const t=tokenMisure(T),o=structuredClone(importato||{});
  o.$description??=`${document.title||"Pagina"}: valori regolati con pannello.js`;
- o.spazio={...o.spazio,...t.spazio,...("u" in scelti?{}:spazioPagina)};o.griglia={...o.griglia,...t.griglia};o.classi??={};
+ if(!("u" in scelti))t.spazio={...t.spazio,...spazioPagina};
+ Object.entries(t).forEach(([g,v])=>{if(g!=="classi")o[g]={...o[g],...v}});o.classi??={};
  Object.entries(t.classi).forEach(([c,v])=>o.classi[c]={...o.classi[c],...v});
  if(T.acc)o.colore={...o.colore,accento:{$type:"color",$value:T.acc}};return JSON.stringify(o,null,2)}
 
@@ -76,7 +86,7 @@ $("#f").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f)return;f.
  const v=daTokenMisure(j),a=j?.colore?.accento?.$value;if(esa.test(a))v.acc=a.toLowerCase();
  if(!Object.keys(v).length)return stato("Nel file non ci sono token che conosco.");
  importato=j;cambia(v);stato(`Aperti ${Object.keys(v).length} valori dai token.`)})};
-$("#pagina").onclick=()=>{[...variabili(T).map(v=>v[0]),"--accento"].forEach(n=>radice.style.removeProperty(n));
+$("#pagina").onclick=()=>{[...variabili(T).map(v=>v[0]),accento].forEach(n=>radice.style.removeProperty(n));
  try{localStorage.removeItem(chiave)}catch(_){}scelti={};T=dallaPagina();mostra();stato("Tornati i valori scritti nella pagina.")};
 
 /* finché non si tocca niente la pagina resta com'è: si riapplicano solo valori già regolati */

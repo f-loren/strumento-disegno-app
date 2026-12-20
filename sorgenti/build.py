@@ -1,12 +1,14 @@
-"""Rifà storymap.html, prova-guidata.html e pannello.js dai sorgenti, con il font Jost incluso.
+"""Rifà storymap.html, prova-guidata.html, pannello.js e campionario.html dai sorgenti, con il font Jost incluso.
 Uso: python3 sorgenti/build.py  (dalla cartella del repository)
      python3 sorgenti/build.py --percorso <PERCORSO.md>
        -> storymap-<nome>.html e prova-guidata-<nome>.html nella cartella corrente,
           con quel percorso già caricato: sono le copie da pubblicare e da mandare."""
-import base64, pathlib, re, sys
+import base64, json, pathlib, re, sys
 
 qui = pathlib.Path(__file__).resolve().parent
 radice = qui.parent
+sys.path.insert(0, str(radice))
+import genera  # il campionario prende il suo :root da esempi/tokens-web.json, come farebbe un progetto
 
 def b64(nome):
     return base64.b64encode((qui / "font" / nome).read_bytes()).decode()
@@ -51,4 +53,7 @@ else:
     (radice / "storymap.html").write_text(s, encoding="utf-8")
     (radice / "prova-guidata.html").write_text(p, encoding="utf-8")
     (radice / "pannello.js").write_text((qui / "pannello-sorgente.js").read_text(encoding="utf-8").replace("__CLASSI__", classi), encoding="utf-8")
-    print("Fatto: storymap.html, prova-guidata.html, pannello.js")
+    radici = genera.css(json.loads((radice / "esempi" / "tokens-web.json").read_text(encoding="utf-8")))
+    c = (qui / "campionario-sorgente.html").read_text(encoding="utf-8").replace("__ROOT__", radici.strip())
+    (radice / "campionario.html").write_text(c, encoding="utf-8")
+    print("Fatto: storymap.html, prova-guidata.html, pannello.js, campionario.html")

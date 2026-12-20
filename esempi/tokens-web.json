@@ -1,0 +1,400 @@
+{
+  "$description": "Valori di partenza per il web (sistema di misure, direzione-visiva references/classi-e-griglia.md). Colori e carattere neutri: ogni progetto mette i suoi.",
+  "colore": {
+    "tela": {
+      "$type": "color",
+      "$value": "#f7f6f3"
+    },
+    "superficie": {
+      "$type": "color",
+      "$value": "#ffffff"
+    },
+    "velo": {
+      "$type": "color",
+      "$value": "#efeee9"
+    },
+    "tasto": {
+      "$type": "color",
+      "$value": "#e9e7e1"
+    },
+    "linea": {
+      "$type": "color",
+      "$value": "#dddbd4"
+    },
+    "inchiostro": {
+      "$type": "color",
+      "$value": "#1c1b19"
+    },
+    "grigio": {
+      "$type": "color",
+      "$value": "#5c5b57"
+    },
+    "accento": {
+      "$type": "color",
+      "$value": "#2f5fa8"
+    }
+  },
+  "carattere": {
+    "famiglia": {
+      "$type": "fontFamily",
+      "$value": [
+        "system-ui",
+        "-apple-system",
+        "Segoe UI",
+        "Roboto",
+        "sans-serif"
+      ]
+    },
+    "base": {
+      "$type": "dimension",
+      "$value": "17px"
+    },
+    "rapporto": {
+      "$type": "number",
+      "$value": 1.125
+    }
+  },
+  "spazio": {
+    "1": {
+      "$type": "dimension",
+      "$value": "4px"
+    },
+    "2": {
+      "$type": "dimension",
+      "$value": "8px"
+    },
+    "3": {
+      "$type": "dimension",
+      "$value": "12px"
+    },
+    "4": {
+      "$type": "dimension",
+      "$value": "16px"
+    },
+    "5": {
+      "$type": "dimension",
+      "$value": "20px"
+    },
+    "6": {
+      "$type": "dimension",
+      "$value": "24px"
+    },
+    "8": {
+      "$type": "dimension",
+      "$value": "32px"
+    },
+    "12": {
+      "$type": "dimension",
+      "$value": "48px"
+    }
+  },
+  "classi": {
+    "pulsante": {
+      "altezza": {
+        "$type": "dimension",
+        "$value": "36px"
+      },
+      "corpo": {
+        "$type": "dimension",
+        "$value": "15px"
+      },
+      "angolo": {
+        "$type": "dimension",
+        "$value": "999px"
+      }
+    },
+    "campo": {
+      "altezza": {
+        "$type": "dimension",
+        "$value": "44px"
+      },
+      "angolo": {
+        "$type": "dimension",
+        "$value": "12px"
+      }
+    },
+    "riga": {
+      "altezza": {
+        "$type": "dimension",
+        "$value": "56px"
+      },
+      "angolo": {
+        "$type": "dimension",
+        "$value": "12px"
+      }
+    },
+    "scheda": {
+      "spazio": {
+        "$type": "dimension",
+        "$value": "20px"
+      },
+      "angolo": {
+        "$type": "dimension",
+        "$value": "20px"
+      }
+    },
+    "pannello": {
+      "angolo": {
+        "$type": "dimension",
+        "$value": "26px"
+      }
+    },
+    "miniatura": {
+      "larghezza": {
+        "$type": "dimension",
+        "$value": "160px"
+      },
+      "angolo": {
+        "$type": "dimension",
+        "$value": "10px"
+      }
+    },
+    "etichetta": {
+      "altezza": {
+        "$type": "dimension",
+        "$value": "28px"
+      },
+      "angolo": {
+        "$type": "dimension",
+        "$value": "999px"
+      }
+    },
+    "segno": {
+      "angolo": {
+        "$type": "dimension",
+        "$value": "4px"
+      }
+    }
+  },
+  "corpo": {
+    "didascalia": {
+      "$type": "dimension",
+      "$value": "13px"
+    },
+    "secondario": {
+      "$type": "dimension",
+      "$value": "15px"
+    },
+    "testo": {
+      "$type": "dimension",
+      "$value": "17px"
+    },
+    "titolo-3": {
+      "$type": "dimension",
+      "$value": "19px"
+    },
+    "titolo-2": {
+      "$type": "dimension",
+      "$value": "22px"
+    },
+    "titolo-1": {
+      "$type": "dimension",
+      "$value": "27px"
+    },
+    "cifra": {
+      "$type": "dimension",
+      "$value": "34px"
+    }
+  },
+  "interlinea": {
+    "didascalia": {
+      "$type": "dimension",
+      "$value": "16px"
+    },
+    "secondario": {
+      "$type": "dimension",
+      "$value": "20px"
+    },
+    "testo": {
+      "$type": "dimension",
+      "$value": "24px"
+    },
+    "titolo-3": {
+      "$type": "dimension",
+      "$value": "24px"
+    },
+    "titolo-2": {
+      "$type": "dimension",
+      "$value": "28px"
+    },
+    "titolo-1": {
+      "$type": "dimension",
+      "$value": "32px"
+    },
+    "cifra": {
+      "$type": "dimension",
+      "$value": "40px"
+    }
+  },
+  "peso": {
+    "didascalia": {
+      "$type": "fontWeight",
+      "$value": 400
+    },
+    "secondario": {
+      "$type": "fontWeight",
+      "$value": 400
+    },
+    "testo": {
+      "$type": "fontWeight",
+      "$value": 400
+    },
+    "titolo-3": {
+      "$type": "fontWeight",
+      "$value": 500
+    },
+    "titolo-2": {
+      "$type": "fontWeight",
+      "$value": 500
+    },
+    "titolo-1": {
+      "$type": "fontWeight",
+      "$value": 500
+    },
+    "cifra": {
+      "$type": "fontWeight",
+      "$value": 500
+    }
+  },
+  "livello": {
+    "fisso": {
+      "$type": "number",
+      "$value": 10
+    },
+    "barra": {
+      "$type": "number",
+      "$value": 20
+    },
+    "menu": {
+      "$type": "number",
+      "$value": 30
+    },
+    "foglio": {
+      "$type": "number",
+      "$value": 40
+    },
+    "avviso": {
+      "$type": "number",
+      "$value": 50
+    },
+    "visore": {
+      "$type": "number",
+      "$value": 60
+    }
+  },
+  "griglia": {
+    "unita": {
+      "$type": "dimension",
+      "$value": "4px"
+    },
+    "barra": {
+      "$type": "dimension",
+      "$value": "240px"
+    },
+    "margine": {
+      "$type": "dimension",
+      "$value": "24px"
+    }
+  },
+  "tocco": {
+    "minimo": {
+      "$type": "dimension",
+      "$value": "44px"
+    }
+  },
+  "icona": {
+    "tratto": {
+      "$type": "dimension",
+      "$value": "1.5px"
+    },
+    "piccola": {
+      "$type": "dimension",
+      "$value": "16px"
+    },
+    "media": {
+      "$type": "dimension",
+      "$value": "20px"
+    },
+    "grande": {
+      "$type": "dimension",
+      "$value": "24px"
+    },
+    "piccola-tratto": {
+      "$type": "dimension",
+      "$value": "2.25px"
+    },
+    "media-tratto": {
+      "$type": "dimension",
+      "$value": "1.8px"
+    },
+    "grande-tratto": {
+      "$type": "dimension",
+      "$value": "1.5px"
+    }
+  },
+  "larghezza": {
+    "pannello": {
+      "$type": "dimension",
+      "$value": "320px"
+    },
+    "scheda": {
+      "$type": "dimension",
+      "$value": "240px"
+    },
+    "modulo": {
+      "$type": "dimension",
+      "$value": "560px"
+    },
+    "pagina": {
+      "$type": "dimension",
+      "$value": "1040px"
+    },
+    "ampia": {
+      "$type": "dimension",
+      "$value": "1360px"
+    }
+  },
+  "rottura": {
+    "stretta": {
+      "$type": "dimension",
+      "$value": "520px"
+    },
+    "media": {
+      "$type": "dimension",
+      "$value": "760px"
+    },
+    "ampia": {
+      "$type": "dimension",
+      "$value": "1000px"
+    }
+  },
+  "durata": {
+    "rapida": {
+      "$type": "duration",
+      "$value": "160ms"
+    },
+    "normale": {
+      "$type": "duration",
+      "$value": "240ms"
+    },
+    "ampia": {
+      "$type": "duration",
+      "$value": "320ms"
+    },
+    "foglio": {
+      "$type": "duration",
+      "$value": "400ms"
+    }
+  },
+  "movimento": {
+    "curva": {
+      "$type": "cubicBezier",
+      "$value": [
+        0.23,
+        1,
+        0.32,
+        1
+      ]
+    }
+  }
+}
