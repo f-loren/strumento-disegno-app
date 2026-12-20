@@ -90,6 +90,10 @@
   },
   "classi": {
     "pulsante": {
+      "altezza-dito": {
+        "$type": "dimension",
+        "$value": "44px"
+      },
       "altezza": {
         "$type": "dimension",
         "$value": "36px"
@@ -104,6 +108,10 @@
       }
     },
     "campo": {
+      "altezza-dito": {
+        "$type": "dimension",
+        "$value": "44px"
+      },
       "altezza": {
         "$type": "dimension",
         "$value": "44px"
@@ -150,6 +158,10 @@
       }
     },
     "etichetta": {
+      "altezza-dito": {
+        "$type": "dimension",
+        "$value": "36px"
+      },
       "altezza": {
         "$type": "dimension",
         "$value": "28px"

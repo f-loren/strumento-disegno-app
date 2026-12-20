@@ -61,4 +61,6 @@ with tempfile.TemporaryDirectory() as d:
     open(out, "a").write("/* a mano */")
     assert corri("--controlla").returncode == 1
 genera.REM = 17; assert genera.numero("1rem")[0] == 17; genera.REM = 16  # --rem: radice del progetto, non sempre 16
+c = genera.css({"classi": {"pulsante": {"altezza": {"$type": "dimension", "$value": "36px"}, "altezza-dito": {"$type": "dimension", "$value": "44px"}}}})
+assert "@media (pointer: coarse)" in c and "--pulsante-altezza: var(--pulsante-altezza-dito);" in c, c  # col dito
 print("ok")

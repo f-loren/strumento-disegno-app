@@ -60,8 +60,11 @@ def css(j):
         v = css_valore(t)
         if v is None: salti.append(".".join(p)); continue
         righe.append(f"  --{'-'.join(p)}: {v};")
+    # col dito (pointer: coarse, non la larghezza: un portatile col tocco è largo) l'altezza di una classe diventa la sua altezza-dito
+    dito = [f"    --{p[0]}-altezza: var(--{p[0]}-altezza-dito);" for p, _ in foglie(j.get("classi", {})) if p[1:] == ("altezza-dito",)]
+    dito = "\n@media (pointer: coarse) {\n  :root {\n" + "\n".join(dito) + "\n  }\n}" if dito else ""
     nota = f"\n/* non tradotti: {', '.join(salti)} */" if salti else ""
-    return f"/* Generato da genera.py dal tokens.json: si cambia il token, non questo file. */\n:root {{\n" + "\n".join(righe) + "\n}" + nota + "\n"
+    return f"/* Generato da genera.py dal tokens.json: si cambia il token, non questo file. */\n:root {{\n" + "\n".join(righe) + "\n}" + dito + nota + "\n"
 
 
 def cammello(s):

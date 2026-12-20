@@ -28,9 +28,11 @@
   --spazio-6: 24px;
   --spazio-8: 32px;
   --spazio-12: 48px;
+  --pulsante-altezza-dito: 44px;
   --pulsante-altezza: 36px;
   --pulsante-corpo: 15px;
   --pulsante-angolo: 999px;
+  --campo-altezza-dito: 44px;
   --campo-altezza: 44px;
   --campo-angolo: 12px;
   --riga-altezza: 56px;
@@ -40,6 +42,7 @@
   --pannello-angolo: 26px;
   --miniatura-larghezza: 160px;
   --miniatura-angolo: 10px;
+  --etichetta-altezza-dito: 36px;
   --etichetta-altezza: 28px;
   --etichetta-angolo: 999px;
   --segno-angolo: 4px;
@@ -96,6 +99,13 @@
   --movimento-curva: cubic-bezier(0.23, 1, 0.32, 1);
   --ombra-bassa: 0px 0px 0px 1px #0000000f, 0px 1px 2px 0px #0000000a;
   --ombra-alta: 0px 0px 0px 1px #00000014, 0px 8px 20px 0px #0000000f;
+}
+@media (pointer: coarse) {
+  :root {
+    --pulsante-altezza: var(--pulsante-altezza-dito);
+    --campo-altezza: var(--campo-altezza-dito);
+    --etichetta-altezza: var(--etichetta-altezza-dito);
+  }
 }
 /* della pagina, non del sistema */
 :root{color-scheme:light;--filo:1px;--contorno:2px;--pillola:999px;--spazio-filo:calc(var(--griglia-unita)/2)}

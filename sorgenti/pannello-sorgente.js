@@ -61,7 +61,9 @@ const $=q=>sh.querySelector(q),$$=q=>sh.querySelectorAll(q),stato=t=>$("#stato")
 function mostra(){$$("input[data-k]").forEach(i=>i.value=T[i.dataset.k]);$("#acc").value=T.acc||"#0a7aff";
  Object.keys(ALTEZZA_DI).forEach(k=>$(`[data-n="${k}"]`).textContent=pillola(T,k)?"Angolo: pillola":"Angolo")}
 function applica(){const toccati=new Set(Object.keys(scelti)),cs=getComputedStyle(radice);
- variabili(T).forEach(([n,v,dip])=>{if(dip.some(k=>toccati.has(k)))radice.style.setProperty(n,v)});
+ /* col dito l'altezza resta quella col dito, come fa @media (pointer: coarse) nel CSS generato: lo stile in linea la coprirebbe */
+ const dito=matchMedia("(pointer: coarse)").matches?new Set(MISURE.filter(m=>m[2]==="altezza-dito").map(m=>`--${m[1]}-altezza`)):new Set();
+ variabili(T).forEach(([n,v,dip])=>{if(dip.some(k=>toccati.has(k)))radice.style.setProperty(n,dito.has(n)?`var(${n}-dito)`:v)});
  if(toccati.has("u"))Object.entries(VECCHI).forEach(([g,x])=>{if(cs.getPropertyValue("--spazio-"+g).trim())radice.style.setProperty("--spazio-"+g,T.u*x+"px")});if(scelti.acc)radice.style.setProperty(accento,scelti.acc);
  mostra();try{localStorage.setItem(chiave,JSON.stringify(scelti))}catch(_){}}
 const cambia=v=>{const r=ruolo(T.pc),prima=T.pc;Object.assign(scelti,v);Object.assign(T,v);const c=scala(T).map(s=>s.corpo);

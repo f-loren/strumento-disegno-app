@@ -314,7 +314,7 @@ def tabella(percorso):
     for cl in ogg(j.get("classi")).values():
         for m, v in ogg(cl).items():
             for cat in {"angolo": ["angoli"], "spazio": ["spazi"], "corpo": ["testo"], "larghezza": ["larghezze"],
-                        "altezza": ["altezze", "larghezze"]}.get(m, []): metti(cat, v)  # un tondo è largo quanto è alto
+                        "altezza": ["altezze", "larghezze"], "altezza-dito": ["altezze", "larghezze"]}.get(m, []): metti(cat, v)  # un tondo è largo quanto è alto
     for v in ogg(j.get("corpo")).values(): metti("testo", v)
     for v in ogg(j.get("larghezza")).values(): metti("larghezze", v)
     for v in ogg(j.get("tocco")).values(): metti("altezze", v); metti("larghezze", v)

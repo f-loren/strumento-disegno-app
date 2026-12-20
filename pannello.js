@@ -16,6 +16,7 @@ const MISURE=[
  ["t","miniatura","larghezza",90,240,10,150],["mr","miniatura","angolo",0,24,1,6],
  /* da qui in giù solo pannello.js e il campionario: la prova guidata ha i suoi comandi per icone e movimento */
  ["ea","etichetta","altezza",20,40,1,28],["er","etichetta","angolo",0,20,1,14],["sa","segno","angolo",0,12,1,4],["tm","tocco","minimo",24,56,1,44],
+ ["pd","pulsante","altezza-dito",32,56,1,44],["cd","campo","altezza-dito",36,56,1,44],["ed","etichetta","altezza-dito",24,48,1,36],
  ["cb","carattere","base",12,22,1,17],["cq","carattere","rapporto",1.05,1.333,.001,1.125,""],
  ["it","icona","tratto",1,2.5,.25,1.5],["ip","icona","piccola",12,20,1,16],["im","icona","media",16,24,1,20],["ig","icona","grande",20,32,1,24],
  ["lp","larghezza","pannello",240,420,10,320],["ls","larghezza","scheda",160,360,10,240],["lm","larghezza","modulo",400,720,10,560],
@@ -29,7 +30,7 @@ const GRUPPI={griglia:["Griglia",1,0],pulsante:["Pulsante",1,1],campo:["Campo",1
 const NOMI_CLASSI=Object.fromEntries(Object.entries(GRUPPI).map(([g,[n]])=>[g,n]));
 const NOMI_MISURE={unita:"Unità di spazio",barra:"Barra laterale",margine:"Margine",altezza:"Altezza",corpo:"Corpo",angolo:"Angolo",spazio:"Spazio interno",
  larghezza:"Larghezza",base:"Corpo base",rapporto:"Rapporto",tratto:"Tratto visibile",piccola:"Piccola",media:"Media",grande:"Grande",pannello:"Pannello",
- scheda:"Scheda minima",modulo:"Modulo",pagina:"Pagina",ampia:"Ampia",stretta:"Stretta",rapida:"Rapida",normale:"Normale",foglio:"Foglio",minimo:"Minimo"};
+ scheda:"Scheda minima",modulo:"Modulo",pagina:"Pagina",ampia:"Ampia",stretta:"Stretta",rapida:"Rapida",normale:"Normale",foglio:"Foglio",minimo:"Minimo","altezza-dito":"Altezza col dito"};
 const PARTENZA_MISURE=Object.fromEntries(MISURE.map(m=>[m[0],m[6]]));
 const LIMITI_MISURE=Object.fromEntries(MISURE.map(m=>[m[0],[m[3],m[4],m[5]]]));
 /* regole per ricavare il resto (design, references/misure.md): gradini = unità × questi; corpi = base × rapporto^n,
@@ -131,7 +132,9 @@ const $=q=>sh.querySelector(q),$$=q=>sh.querySelectorAll(q),stato=t=>$("#stato")
 function mostra(){$$("input[data-k]").forEach(i=>i.value=T[i.dataset.k]);$("#acc").value=T.acc||"#0a7aff";
  Object.keys(ALTEZZA_DI).forEach(k=>$(`[data-n="${k}"]`).textContent=pillola(T,k)?"Angolo: pillola":"Angolo")}
 function applica(){const toccati=new Set(Object.keys(scelti)),cs=getComputedStyle(radice);
- variabili(T).forEach(([n,v,dip])=>{if(dip.some(k=>toccati.has(k)))radice.style.setProperty(n,v)});
+ /* col dito l'altezza resta quella col dito, come fa @media (pointer: coarse) nel CSS generato: lo stile in linea la coprirebbe */
+ const dito=matchMedia("(pointer: coarse)").matches?new Set(MISURE.filter(m=>m[2]==="altezza-dito").map(m=>`--${m[1]}-altezza`)):new Set();
+ variabili(T).forEach(([n,v,dip])=>{if(dip.some(k=>toccati.has(k)))radice.style.setProperty(n,dito.has(n)?`var(${n}-dito)`:v)});
  if(toccati.has("u"))Object.entries(VECCHI).forEach(([g,x])=>{if(cs.getPropertyValue("--spazio-"+g).trim())radice.style.setProperty("--spazio-"+g,T.u*x+"px")});if(scelti.acc)radice.style.setProperty(accento,scelti.acc);
  mostra();try{localStorage.setItem(chiave,JSON.stringify(scelti))}catch(_){}}
 const cambia=v=>{const r=ruolo(T.pc),prima=T.pc;Object.assign(scelti,v);Object.assign(T,v);const c=scala(T).map(s=>s.corpo);
