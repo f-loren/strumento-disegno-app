@@ -49,8 +49,11 @@ CSS = """:root{--f15:0.882rem;--corpo-testo:17px;--spazio-4:16px;--corpo-titolo-
 .b{font:var(--corpo-testo) sans-serif;grid-template-columns:240px 1fr;z-index:20}
 .c{grid-template-columns:repeat(auto-fill,minmax(var(--larghezza-scheda),1fr))}
 @media (max-width:760px){.a{padding:12px}}
+@media (max-width:759.98px){.a{padding:12px}}
+@media (prefers-reduced-motion:reduce){.a{transition-duration:0.01ms}}
+.filetto{height:1px;border-top:1px solid}
 """
-HTML = """<svg class="ic" width="18" height="18" stroke-width="2.2"></svg><svg class="logo" width="100%"></svg><svg width="120"></svg>
+HTML = """<svg class="ic" width="18" height="18" stroke-width="2.2"></svg><svg class="logo" width="100%"></svg><svg width="120"></svg><svg width="0" height="0"></svg>
 <span>{{ic "plus" 22 2.4}}</span><span>{{ic .Icona 26}}</span>"""
 tok = {"spazio": {"3": px(12), "4": px(16)}, "classi": {"pulsante": {"altezza": px(36)}}, "corpo": {"testo": px(17)},
        "larghezza": {"scheda": px(240)}, "durata": {"normale": {"$type": "duration", "$value": "200ms"}, "foglio": {"$type": "duration", "$value": "350ms"}},
@@ -65,7 +68,7 @@ with tempfile.TemporaryDirectory() as d:
     got = {}
     for cat, v, *_ in trovate: got.setdefault(cat, []).append(v)
     assert got["nomi-numero"] == ["--f15"] and con_nome["testo"] == 1, (got, con_nome)  # var(--corpo-testo) resta con nome
-    assert got["altezze"] == [36] and got["larghezze"] == [120] and got["colonne"] == ["240px 1fr"] and con_nome["colonne"] == 1
+    assert got["altezze"] == [36, 1] and got["larghezze"] == [120] and got["colonne"] == ["240px 1fr"] and con_nome["colonne"] == 1
     assert sorted(got["icone"]) == [18, 22, 26] and sorted(got["tratti"]) == [2.2, 2.4], got
     assert 7 not in got["spazi"]  # docs si salta
     assert 7 in [v for c, v, *_ in misura.leggi(d, includi=["docs"])[0] if c == "spazi"]

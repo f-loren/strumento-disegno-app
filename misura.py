@@ -136,7 +136,8 @@ def _icone(righe, rel, trovate, icona, e_html):
     for n, r in enumerate(righe, 1):
         if e_html:
             for x in SVG_LARGO.findall(r):
-                if float(x) <= 48: trovate.append(("icone", float(x), rel, n, r.strip()))  # più larga è un'illustrazione o un logo
+                # più larga è un'illustrazione o un logo; larga 0 è il foglio nascosto dei <symbol>
+                if 0 < float(x) <= 48: trovate.append(("icone", float(x), rel, n, r.strip()))
             for x in SVG_TRATTO.findall(r): trovate.append(("tratti", float(x), rel, n, r.strip()))
         for m in (icona.finditer(r) if icona else ()):
             for cat, x in zip(("icone", "tratti"), m.groups()):
@@ -304,8 +305,9 @@ def tabella(percorso):
         if m.endswith("-tratto"): metti("tratti", v)
         elif m != "tratto":
             for cat in ("icone", "altezze", "larghezze"): metti(cat, v)  # .ic{width:16px;height:16px}
-    # sempre ammessi: zero, e il passo di 2 dentro i controlli piccoli
-    for cat, base in (("angoli", {0.0}), ("spazi", {0.0, 2.0}), ("durate", {0.0}), ("livelli", {0.0})):
+    # sempre ammessi: zero, il filetto da 1 e il passo di 2 dentro i controlli piccoli
+    for cat, base in (("angoli", {0.0}), ("spazi", {0.0, 1.0, 2.0}), ("altezze", {0.0, 1.0}), ("larghezze", {0.0, 1.0}),
+                      ("durate", {0.0}), ("livelli", {0.0})):
         if cat in T: T[cat] |= base
     return dict(T)
 
@@ -313,7 +315,10 @@ def tabella(percorso):
 def in_tabella(cat, v, T):
     if cat == "breakpoint": v = float(re.search(r"\d*\.?\d+", v).group())
     # un angolo grandissimo (999px, 9999px) è un tondo pieno: una scelta voluta, non un valore a caso
-    return v in T[cat] or (cat == "angoli" and v >= 999)
+    # max-width: 519.98px è il 520 dei token meno un soffio (così due regole non si sovrappongono);
+    # 0.01ms o 1e-05s è il movimento spento di «riduci movimento»
+    return (v in T[cat] or (cat == "angoli" and v >= 999) or (cat == "durate" and v < .02)
+            or (cat == "breakpoint" and any(abs(v - t) <= .05 for t in T[cat])))
 
 
 def fmt(v):
