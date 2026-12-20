@@ -584,7 +584,7 @@ const PARTENZA={...PARTENZA_MISURE,ico:"medium",acc:"#0a7aff",asp:"chiaro",d:300
 const LIMITI={...LIMITI_MISURE,d:[100,700]};
 /* valori che arrivano da fuori (token, memoria del browser): si tengono solo quelli validi */
 function pulisci(o){const v={};if(!o||typeof o!=="object")return v;
- Object.entries(LIMITI).forEach(([k,[a,b]])=>{const n=parseFloat(o[k]);if(Number.isFinite(n))v[k]=Math.min(b,Math.max(a,Math.round(n)))});
+ Object.assign(v,limita(o));const d=parseFloat(o.d);if(Number.isFinite(d))v.d=Math.min(700,Math.max(100,Math.round(d)));
  if(typeof o.acc==="string"&&/^#[0-9a-f]{6}$/i.test(o.acc))v.acc=o.acc.toLowerCase();
  [["ico",ICO],["curva",CURVE]].forEach(([k,m])=>{if(Object.hasOwn(m,o[k]))v[k]=o[k]});
  if(["chiaro","scuro"].includes(o.asp))v.asp=o.asp;if(["rifinito","bozza"].includes(o.stile))v.stile=o.stile;if(["swift","css","token"].includes(o.out))v.out=o.out;
@@ -598,16 +598,16 @@ function valori(){const v={...PARTENZA};try{const s=JSON.parse(localStorage.getI
  Object.assign(v,limita(daVecchi(parseFloat(s?.r),s?.btn)),pulisci(s))}catch(_){}
  if(matchMedia("(prefers-reduced-motion: reduce)").matches)v.rid=true;return v}
 let T={...PARTENZA};
-{let h="",cl="";MISURE.forEach(([k,c,m,a,b,p])=>{if(c!==cl){h+=`<h3>${NOMI_CLASSI[c]}</h3>`;cl=c}const n=NOMI_MISURE[m];
+const MISURE_PROVA=MISURE.filter(m=>GRUPPI[m[1]][1]);
+{let h="",cl="";MISURE_PROVA.forEach(([k,c,m,a,b,p])=>{if(c!==cl){h+=`<h3>${NOMI_CLASSI[c]}</h3>`;cl=c}const n=NOMI_MISURE[m];
  h+=`<div class="cur"><label for="v-${k}">${n}</label><span class="num"><input type="number" id="n-${k}" min="${a}" max="${b}" step="${p}" aria-label="${NOMI_CLASSI[c]}, ${n.toLowerCase()} in punti"><i>pt</i></span><input type="range" id="v-${k}" min="${a}" max="${b}" step="${p}">${k==="u"?'<span class="sotto" id="s-u"></span>':""}</div>`});
  $("#g-misure").innerHTML=h}
 $("#g-acc").innerHTML=ACC.map(([n,c])=>`<button data-v="${c}" style="--c:${c}" aria-label="${n}" title="${n}"></button>`).join("")+`<input type="color" id="v-acc" aria-label="Altro colore" title="Altro colore">`;
 function applica(){const s=fin.style;
  variabili(T).forEach(([n,v])=>s.setProperty(n,v));s.setProperty("--ico",ICO[T.ico]+"px");s.setProperty("--acc",T.acc);
  s.setProperty("--dur",(T.rid?0:T.d)+"ms");s.setProperty("--curva",CURVE[T.curva].css);fin.dataset.aspetto=T.asp;fin.dataset.stile=T.stile;
- const sp=[T.u,T.u*2,T.u*3,T.u*5];
- $("#v-u").value=$("#n-u").value=T.u;$("#s-u").textContent=`minimo ${sp[0]} · piccolo ${sp[1]} · medio ${sp[2]} · grande ${sp[3]}`;
- MISURE.forEach(([k])=>{$("#v-"+k).value=$("#n-"+k).value=T[k]});
+ $("#v-u").value=$("#n-u").value=T.u;$("#s-u").textContent="gradini "+gradini(T.u).join(" · ");
+ MISURE_PROVA.forEach(([k])=>{$("#v-"+k).value=$("#n-"+k).value=T[k]});
  $("#v-d").value=$("#n-d").value=T.d;$("#v-rid").checked=T.rid;
  const altro=$("#v-acc"),proprio=!ACC.some(a=>a[1]===T.acc);altro.value=T.acc;altro.classList.toggle("su",proprio);altro.style.setProperty("--c",T.acc);
  [["#g-ico","ico"],["#g-acc","acc"],["#g-asp","asp"],["#g-sti","stile"],["#g-cur","curva"],["#g-out","out"]].forEach(([g,k])=>document.querySelectorAll(g+" button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===T[k])));
@@ -647,7 +647,7 @@ ${variabili(T).map(([n,v])=>`  ${n}: ${v};`).join("\n")}
 @media (prefers-reduced-motion: reduce) {
   :root { --passo-durata: 0ms; }
 }`;return}
- const g=gradini(T.u),per={};MISURE.forEach(([k,c,m])=>{if(c!=="griglia"||m!=="unita")(per[c]??=[]).push(`        static let ${m}: CGFloat = ${T[k]}`)});
+ const g=gradini(T.u),per={};MISURE_PROVA.forEach(([k,c,m])=>{if(c!=="griglia"||m!=="unita")(per[c]??=[]).push(`        static let ${m}: CGFloat = ${T[k]}`)});
  $("#codice").value=`import SwiftUI
 
 /// ${P?.titolo||"App"}: valori scelti col pannello. Unico posto per
@@ -656,7 +656,7 @@ ${variabili(T).map(([n,v])=>`  ${n}: ${v};`).join("\n")}
 /// le classi servono ai componenti propri. Angoli annidati: ConcentricRectangle.
 enum Tema {
     enum Spazio {
-${GRADINI.map((n,i)=>`        static let ${n}: CGFloat = ${g[i]}`).join("\n")}
+${GRADINI.map((n,i)=>`        static let s${n}: CGFloat = ${g[i]}`).join("\n")}
     }
 ${Object.entries(per).map(([c,r])=>`    enum ${Cap(c)} {\n${r.join("\n")}\n    }`).join("\n")}
     static let controlli: ControlSize = .${T.pa<=22?"small":T.pa<=27?"regular":"large"}

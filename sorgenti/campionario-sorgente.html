@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sistema di misure</title>
+<meta name="description" content="Campionario del sistema di misure: gradini delle distanze, scala dei caratteri, classi, icone, angoli, griglia, proporzioni, durate e livelli, regolabili col pannello «Misure» e da copiare come token.">
+<style>
+/* I valori del sistema: generati da genera.py dal tokens.json (qui esempi/tokens-web.json). Per un progetto si incolla il suo :root. */
+__ROOT__
+/* della pagina, non del sistema */
+:root{color-scheme:light;--filo:1px;--contorno:2px;--pillola:999px;--spazio-filo:calc(var(--griglia-unita)/2);
+  --ombra:0 0 0 var(--filo) rgb(0 0 0/.08),0 var(--filo) var(--contorno) rgb(0 0 0/.04),0 var(--spazio-2) var(--spazio-5) rgb(0 0 0/.06)}
+
+*{box-sizing:border-box}
+html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--colore-tela);color:var(--colore-inchiostro);font:var(--peso-testo) var(--corpo-testo)/var(--interlinea-testo) var(--carattere-famiglia);font-variant-numeric:tabular-nums}
+:focus-visible{outline:var(--contorno) solid var(--colore-accento);outline-offset:var(--spazio-filo)}
+h1,h2,h3,p,ul,ol,figure,table{margin:0;padding:0}
+ul,ol{list-style:none}
+button,input{font:inherit;color:inherit}
+button{touch-action:manipulation;cursor:pointer}
+
+.pagina{max-width:var(--larghezza-pagina);margin:0 auto;padding:var(--spazio-8) var(--griglia-margine) var(--spazio-12)}
+h1{font:var(--peso-titolo-1) var(--corpo-titolo-1)/var(--interlinea-titolo-1) var(--carattere-famiglia);text-wrap:balance}
+h2{font:var(--peso-titolo-2) var(--corpo-titolo-2)/var(--interlinea-titolo-2) var(--carattere-famiglia);text-wrap:balance}
+h3{font:var(--peso-titolo-3) var(--corpo-secondario)/var(--interlinea-secondario) var(--carattere-famiglia);color:var(--colore-grigio)}
+.sotto{color:var(--colore-grigio);max-width:68ch;margin-top:var(--spazio-2);text-wrap:pretty}
+.nota{font:var(--peso-secondario) var(--corpo-secondario)/var(--interlinea-secondario) var(--carattere-famiglia);color:var(--colore-grigio)}
+section{margin-top:var(--spazio-12)}
+.scheda{background:var(--colore-superficie);border-radius:var(--scheda-angolo);box-shadow:var(--ombra);padding:var(--scheda-spazio);margin-top:var(--spazio-5)}
+.fila{display:flex;flex-wrap:wrap;align-items:center;gap:var(--spazio-3)}
+.gruppi{display:grid;gap:var(--spazio-6);margin-top:var(--spazio-5);align-items:start;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--larghezza-scheda)),1fr))}
+.gruppi>div{display:grid;gap:var(--spazio-3);align-content:start;min-width:0;margin-top:0}
+svg.ic{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ic.piccola{width:var(--icona-piccola);height:var(--icona-piccola);stroke-width:var(--icona-piccola-tratto)}
+.ic.media{width:var(--icona-media);height:var(--icona-media);stroke-width:var(--icona-media-tratto)}
+.ic.grande{width:var(--icona-grande);height:var(--icona-grande);stroke-width:var(--icona-grande-tratto)}
+
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:var(--spazio-3) var(--spazio-4) var(--spazio-3) 0;border-bottom:var(--filo) solid var(--colore-linea);vertical-align:baseline}
+th{font:var(--peso-secondario) var(--corpo-secondario)/var(--interlinea-secondario) var(--carattere-famiglia);color:var(--colore-grigio)}
+td:first-child{font-weight:var(--peso-titolo-3)}
+tr:last-child td{border-bottom:0}
+.scorre{overflow-x:auto}
+.scorre.larga table{min-width:var(--larghezza-modulo)}
+
+.etichetta{display:inline-flex;align-items:center;gap:var(--spazio-1);height:var(--etichetta-altezza);padding:0 var(--spazio-3);border-radius:var(--etichetta-angolo);background:var(--colore-velo);font:var(--peso-didascalia) var(--corpo-didascalia)/var(--interlinea-didascalia) var(--carattere-famiglia)}
+.pulsante{display:inline-flex;align-items:center;gap:var(--spazio-2);height:var(--pulsante-altezza);padding:0 var(--spazio-4);border:0;border-radius:var(--pulsante-angolo);background:var(--colore-tasto);font:var(--peso-titolo-3) var(--pulsante-corpo)/var(--interlinea-secondario) var(--carattere-famiglia);transition:transform var(--durata-rapida) var(--movimento-curva)}
+.pulsante:active{transform:scale(.97)}
+.pulsante.primo{background:var(--colore-accento);color:var(--colore-superficie)}
+.pulsante.tondo{width:var(--pulsante-altezza);padding:0;justify-content:center;border-radius:var(--pillola)}
+.campo{height:var(--campo-altezza);border-radius:var(--campo-angolo);border:0;background:var(--colore-velo);padding:0 var(--spazio-3);width:100%;min-width:0}
+.cerca{position:relative;display:block}
+.cerca svg{position:absolute;left:var(--spazio-3);top:calc((var(--campo-altezza) - var(--icona-media))/2);color:var(--colore-grigio)}
+.cerca .campo{padding-left:calc(var(--spazio-3)*2 + var(--icona-media))}
+.riga{display:flex;align-items:center;gap:var(--spazio-3);min-height:var(--riga-altezza);border-bottom:var(--filo) solid var(--colore-linea)}
+.riga:last-child{border-bottom:0}
+.riga b{font-weight:var(--peso-testo);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.riga span{color:var(--colore-grigio);font:var(--peso-secondario) var(--corpo-secondario)/var(--interlinea-secondario) var(--carattere-famiglia)}
+.tondo-icona{display:grid;place-items:center;width:var(--pulsante-altezza);height:var(--pulsante-altezza);border-radius:var(--pillola);background:color-mix(in srgb,var(--colore-accento) 10%,var(--colore-superficie));color:var(--colore-accento);flex:none}
+.foglio{border-radius:var(--pannello-angolo);background:var(--colore-superficie);box-shadow:var(--ombra);padding:var(--spazio-6)}
+.foglio{display:grid;gap:var(--spazio-3)}
+.foglio .fila{justify-content:flex-end}
+.titolo-foglio{font:var(--peso-titolo-2) var(--corpo-titolo-2)/var(--interlinea-titolo-2) var(--carattere-famiglia)}
+.miniatura{width:var(--miniatura-larghezza);max-width:100%;aspect-ratio:3/2;border-radius:var(--miniatura-angolo);background:var(--colore-tasto);display:grid;place-items:center;color:var(--colore-grigio)}
+.bersaglio{position:relative}
+.bersaglio::after{content:"";position:absolute;left:0;right:0;top:50%;height:var(--tocco-minimo);transform:translateY(-50%);border:var(--filo) dashed var(--colore-grigio);border-radius:var(--pillola)}
+
+.gradini li{display:grid;grid-template-columns:var(--spazio-12) minmax(0,1fr);gap:var(--spazio-4);align-items:center;min-height:var(--etichetta-altezza)}
+.gradini i{display:block;height:var(--spazio-3);background:var(--colore-inchiostro);border-radius:var(--segno-angolo)}
+.gradini span{color:var(--colore-grigio)}
+.gradini b,.livelli b,.rapporti b{font-weight:var(--peso-titolo-3);color:var(--colore-inchiostro)}
+.ruoli li{display:grid;gap:var(--spazio-1);padding:var(--spazio-3) 0;border-bottom:var(--filo) solid var(--colore-linea)}
+.ruoli li:last-child{border-bottom:0}
+.ruoli p{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.icone,.angoli,.rapporti{display:flex;flex-wrap:wrap;gap:var(--spazio-6);align-items:end}
+.icone figure,.angoli figure,.rapporti figure{display:grid;gap:var(--spazio-2);justify-items:start}
+.icone .fila{gap:var(--spazio-4);min-height:var(--icona-grande)}
+.angoli i{display:block;width:var(--spazio-12);height:var(--spazio-12);background:var(--colore-tasto);border:var(--filo) solid var(--colore-linea)}
+.dentro{display:inline-block;padding:var(--spazio-2);border-radius:var(--scheda-angolo);background:var(--colore-tasto)}
+.dentro i{width:calc(var(--spazio-12)*2);border-radius:calc(var(--scheda-angolo) - var(--spazio-2));background:var(--colore-superficie)}
+.forme{display:grid;gap:var(--spazio-5);grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--miniatura-larghezza)),1fr))}
+.forma{display:grid;gap:var(--spazio-2);align-content:start}
+.schermo{display:flex;gap:var(--spazio-1);height:calc(var(--spazio-12)*2);padding:var(--spazio-2);border-radius:var(--miniatura-angolo);background:var(--colore-velo)}
+.schermo i{display:block;border-radius:var(--segno-angolo);background:var(--colore-superficie);box-shadow:var(--ombra);flex:1;min-width:0}
+.schermo .stretto{flex:0 0 22%}
+.schermo .largo{flex:0 0 28%}
+.schermo.uno{justify-content:center}
+.schermo.uno i{flex:0 0 45%}
+.rapporti i{display:block;height:calc(var(--spazio-12) + var(--spazio-6));background:var(--colore-tasto);border-radius:var(--segno-angolo)}
+.pista{height:var(--etichetta-altezza);border-radius:var(--pillola);background:var(--colore-velo);position:relative;margin-top:var(--spazio-4)}
+.pista i{position:absolute;left:0;top:0;width:var(--etichetta-altezza);height:var(--etichetta-altezza);border-radius:var(--pillola);background:var(--colore-inchiostro)}
+.pista.vai i{left:calc(100% - var(--etichetta-altezza))}
+@media (prefers-reduced-motion:reduce){.pista i{transition:none!important}.pulsante{transition:none}}
+.livelli li{display:flex;gap:var(--spazio-4);align-items:baseline;padding:var(--spazio-2) 0;border-bottom:var(--filo) solid var(--colore-linea)}
+.livelli li:last-child{border-bottom:0}
+.livelli b{min-width:var(--spazio-12)}
+.livelli span{color:var(--colore-grigio)}
+code{font-size:var(--corpo-secondario)}
+@media (max-width:520px){:root{--griglia-margine:var(--spazio-4)}}
+</style>
+</head>
+<body>
+<main class="pagina">
+
+<header>
+  <h1>Sistema di misure</h1>
+  <p class="sotto">Pochi numeri di partenza e una regola per ricavare tutti gli altri. Il pulsante «Misure» in basso a destra li regola: la pagina si rifà, e «Copia token» dà il <code>tokens.json</code> da cui <code>genera.py</code> scrive CSS, Swift e DESIGN.md. Per tenere colori e carattere del progetto, prima «Apri token» col suo <code>tokens.json</code>.</p>
+</header>
+
+<section aria-labelledby="t-spazi">
+  <h2 id="t-spazi">Distanze</h2>
+  <p class="sotto">Un'unità e otto gradini: unità per 1, 2, 3, 4, 5, 6, 8 e 12. Il nome è il moltiplicatore: <code>--spazio-4</code> vale quattro unità. Ogni distanza fra due cose è uno di questi; dentro un comando piccolo è ammesso mezzo gradino.</p>
+  <div class="scheda"><ul class="gradini" id="gradini"></ul></div>
+</section>
+
+<section aria-labelledby="t-caratteri">
+  <h2 id="t-caratteri">Caratteri</h2>
+  <p class="sotto">Ogni grandezza è il corpo base moltiplicato per il rapporto, un gradino alla volta (−2, −1, 0, 1, 2, 4, 6). L'interlinea si arrotonda all'unità. Due pesi soli.</p>
+  <div class="scheda"><ul class="ruoli" id="ruoli"></ul></div>
+</section>
+
+<section aria-labelledby="t-classi">
+  <h2 id="t-classi">Classi</h2>
+  <p class="sotto">Ogni cosa che si preme appartiene a una classe, uguale in ogni schermata. Un angolo a metà altezza o più è una pillola.</p>
+  <div class="gruppi">
+    <div class="scheda">
+      <h3>Etichetta</h3>
+      <div class="fila"><span class="etichetta">Bozza</span><span class="etichetta"><svg class="ic piccola" viewBox="0 0 24 24" data-ic="image" aria-hidden="true"></svg>12 foto</span></div>
+      <h3>Pulsante</h3>
+      <div class="fila"><button class="pulsante primo" type="button"><svg class="ic piccola" viewBox="0 0 24 24" data-ic="plus" aria-hidden="true"></svg>Nuovo</button><button class="pulsante" type="button">Annulla</button><button class="pulsante tondo" type="button" aria-label="Elimina"><svg class="ic media" viewBox="0 0 24 24" data-ic="trash" aria-hidden="true"></svg></button></div>
+      <h3>Campo</h3>
+      <label class="cerca"><svg class="ic media" viewBox="0 0 24 24" data-ic="search" aria-hidden="true"></svg><input class="campo" type="search" enterkeyhint="search" placeholder="Cerca" aria-label="Cerca"></label>
+      <h3>Area da toccare</h3>
+      <div class="fila"><span class="etichetta bersaglio">Solo le mie</span></div>
+      <p class="nota">Il segno resta piccolo: risponde al dito l'area tratteggiata.</p>
+    </div>
+    <div class="scheda">
+      <h3>Scheda con le sue righe</h3>
+      <div>
+        <div class="riga"><span class="tondo-icona"><svg class="ic media" viewBox="0 0 24 24" data-ic="calendar" aria-hidden="true"></svg></span><b>Uscita in collina</b><span>sab 9</span><svg class="ic piccola" viewBox="0 0 24 24" data-ic="chevron-right" aria-hidden="true"></svg></div>
+        <div class="riga"><span class="tondo-icona"><svg class="ic media" viewBox="0 0 24 24" data-ic="wallet" aria-hidden="true"></svg></span><b>Rullini</b><span>48,00 €</span><svg class="ic piccola" viewBox="0 0 24 24" data-ic="chevron-right" aria-hidden="true"></svg></div>
+      </div>
+      <h3>Miniatura</h3>
+      <div class="miniatura"><svg class="ic grande" viewBox="0 0 24 24" data-ic="image" aria-hidden="true"></svg></div>
+    </div>
+    <div class="foglio">
+      <h3>Pannello, foglio</h3>
+      <p class="titolo-foglio">Nuova data</p>
+      <input class="campo" type="text" placeholder="Che cosa" aria-label="Che cosa">
+      <div class="fila"><button class="pulsante" type="button">Annulla</button><button class="pulsante primo" type="button">Salva</button></div>
+    </div>
+  </div>
+  <div class="scheda scorre larga">
+    <table>
+      <thead><tr><th scope="col">Classe</th><th scope="col">Altezza</th><th scope="col">Corpo</th><th scope="col">Angolo</th><th scope="col">Spazio interno</th><th scope="col">Icona</th></tr></thead>
+      <tbody id="tabella-classi"></tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="t-icone">
+  <h2 id="t-icone">Icone</h2>
+  <p class="sotto">Tre grandezze: piccola accanto a una scritta, media da sola in un comando, grande in una barra di navigazione. Lo spessore è il tratto per 24 diviso la grandezza, così il segno che si vede è lo stesso.</p>
+  <div class="scheda"><div class="icone" id="icone"></div></div>
+</section>
+
+<section aria-labelledby="t-angoli">
+  <h2 id="t-angoli">Angoli</h2>
+  <p class="sotto">Uno per classe. Un oggetto dentro un altro prende l'angolo di fuori meno lo spazio che li separa.</p>
+  <div class="scheda"><div class="angoli" id="angoli"></div></div>
+</section>
+
+<section aria-labelledby="t-griglia">
+  <h2 id="t-griglia">Griglia</h2>
+  <p class="sotto">Tre punti di rottura e quattro forme della pagina: zone a larghezza fissa e un contenuto che si allarga, mai colonne inventate schermata per schermata.</p>
+  <div class="scheda"><div class="forme" id="forme"></div></div>
+  <div class="scheda scorre"><table><thead><tr><th scope="col">Misura</th><th scope="col">Valore</th><th scope="col">Dove</th></tr></thead><tbody id="larghezze"></tbody></table></div>
+</section>
+
+<section aria-labelledby="t-rapporti">
+  <h2 id="t-rapporti">Proporzioni</h2>
+  <p class="sotto">Le forme di immagini e riquadri hanno un nome, come le altre misure.</p>
+  <div class="scheda"><div class="rapporti" id="rapporti"></div></div>
+</section>
+
+<section aria-labelledby="t-movimento">
+  <h2 id="t-movimento">Movimento</h2>
+  <p class="sotto">Quattro durate e una curva. Con «riduci movimento» gli spostamenti si spengono. Premi una durata per vederla.</p>
+  <div class="scheda"><div class="fila" id="durate"></div><div class="pista" id="pista"><i></i></div></div>
+</section>
+
+<section aria-labelledby="t-livelli">
+  <h2 id="t-livelli">Livelli</h2>
+  <p class="sotto">Che cosa sta sopra a che cosa, con un nome al posto di un numero scelto sul momento.</p>
+  <div class="scheda"><ol class="livelli" id="livelli"></ol></div>
+</section>
+
+<section aria-labelledby="t-controllo">
+  <h2 id="t-controllo">Il controllo</h2>
+  <p class="sotto">Un sistema regge solo se qualcosa lo controlla. <code>misura.py &lt;cartella&gt; --token tokens.json --severo</code> esce con un errore se trova un valore che non viene dai token; in un progetto che parte da lontano, <code>--prima conto.json</code> ferma ogni misura a mano in più. Questa pagina è scritta così: fuori dal blocco dei valori non c'è un numero scelto a mano.</p>
+</section>
+
+</main>
+
+<script>
+/* Icone: tracciati Lucide (licenza ISC), su una griglia di 24. */
+const ICONE = {
+  calendar: '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>',
+  "chevron-right": '<path d="m9 18 6-6-6-6"/>',
+  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
+  wallet: '<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
+  search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  image: '<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
+};
+const USI_GRADINI = { 1: "Dentro un comando", 2: "Fra un'icona e la sua scritta", 3: "Fra cose dello stesso gruppo", 4: "Margine sul telefono, fra una riga e l'altra",
+  5: "Dentro una scheda", 6: "Fra due schede, margine della pagina", 8: "Fra due gruppi", 12: "Fra due sezioni" };
+const USI_RUOLI = { didascalia: "Etichette, conteggi", secondario: "Righe di stato, pulsanti", testo: "Testo, campi", "titolo-3": "Titolo di una scheda",
+  "titolo-2": "Titolo di un foglio o di una sezione", "titolo-1": "Titolo della pagina", cifra: "Saldo, totale" };
+const CLASSI = [["Etichetta", "etichetta-altezza", "corpo-didascalia", "etichetta-angolo", "spazio-3", "icona-piccola"],
+  ["Pulsante", "pulsante-altezza", "pulsante-corpo", "pulsante-angolo", "spazio-4", "icona-piccola"],
+  ["Campo", "campo-altezza", "corpo-testo", "campo-angolo", "spazio-3", "icona-media"], ["Riga", "riga-altezza", "corpo-testo", "riga-angolo", "scheda-spazio", "icona-media"],
+  ["Scheda", null, "corpo-testo", "scheda-angolo", "scheda-spazio", null], ["Pannello, foglio", null, "corpo-testo", "pannello-angolo", "spazio-6", null],
+  ["Miniatura", null, null, "miniatura-angolo", null, "icona-grande"]];
+const ANGOLI = [["Segno", "segno-angolo"], ["Miniatura", "miniatura-angolo"], ["Campo", "campo-angolo"], ["Riga", "riga-angolo"], ["Scheda", "scheda-angolo"], ["Pannello", "pannello-angolo"]];
+const LARGHEZZE = [["Modulo", "larghezza-modulo", "Fogli, pagine con soli campi"], ["Pagina", "larghezza-pagina", "Tutte le schermate"],
+  ["Ampia", "larghezza-ampia", "Tele di lavoro, griglie di foto"], ["Barra laterale", "griglia-barra", "Cartelle, filtri"], ["Pannello", "larghezza-pannello", "Commenti, dettagli"],
+  ["Scheda in una griglia", "larghezza-scheda", "Almeno questa: le colonne si contano da sole"], ["Miniatura", "miniatura-larghezza", "Almeno questa, nelle griglie di foto"]];
+const RAPPORTI = [["1:1", "1", "Tondi"], ["3:2", "3/2", "Foto"], ["4:3", "4/3", "Foto"], ["4:5", "4/5", "Ritratti"], ["16:9", "16/9", "Video"], ["A", "1/1.414", "Stampa"]];
+const DURATE = [["Rapida", "rapida", "pressione"], ["Normale", "normale", "apertura"], ["Ampia", "ampia", "schermata"], ["Foglio", "foglio", "foglio dal basso"]];
+const LIVELLI = [["fisso", "Intestazioni che restano mentre la pagina scorre"], ["barra", "Comandi che galleggiano"], ["menu", "Tendine, menu contestuali"],
+  ["foglio", "Il foglio, con il suo velo"], ["avviso", "Il messaggio breve con «Annulla»"], ["visore", "La foto aperta a tutto schermo"]];
+
+const R = document.documentElement, $ = id => document.getElementById(id);
+const leggi = n => getComputedStyle(R).getPropertyValue("--" + n).trim();
+const num = n => parseFloat(leggi(n));
+const angolo = n => num(n) >= 999 ? "pillola" : num(n);
+const ic = (nome, dim) => `<svg class="ic ${dim}" viewBox="0 0 24 24" aria-hidden="true">${ICONE[nome]}</svg>`;
+
+function disegna() {
+  $("gradini").innerHTML = Object.entries(USI_GRADINI).map(([n, uso]) => `<li><i style="width:var(--spazio-${n})"></i><span><b>${num("spazio-" + n)}</b> · spazio-${n} · ${uso}</span></li>`).join("");
+  $("ruoli").innerHTML = Object.entries(USI_RUOLI).map(([r, uso]) => `<li><p style="font:var(--peso-${r}) var(--corpo-${r})/var(--interlinea-${r}) var(--carattere-famiglia)">${r === "cifra" ? "1.248,60 €" : "Uscita in collina"}</p><span class="nota">${r} · ${num("corpo-" + r)} su ${num("interlinea-" + r)} · peso ${leggi("peso-" + r)} · ${uso}</span></li>`).join("");
+  $("tabella-classi").innerHTML = CLASSI.map(([n, ...v]) => `<tr><td>${n}</td>${v.map((x, i) => `<td>${x == null ? "" : i === 2 ? angolo(x) : num(x)}</td>`).join("")}</tr>`).join("");
+  $("icone").innerHTML = ["piccola", "media", "grande"].map(d => `<figure><div class="fila">${["calendar", "wallet", "search", "image", "trash"].map(n => ic(n, d)).join("")}</div><figcaption class="nota">${d} · ${num("icona-" + d)}, spessore ${num(`icona-${d}-tratto`)}</figcaption></figure>`).join("");
+  $("angoli").innerHTML = ANGOLI.map(([n, v]) => `<figure><i style="border-radius:var(--${v})"></i><figcaption class="nota">${n} · ${angolo(v)}</figcaption></figure>`).join("")
+    + `<figure><span class="dentro"><i></i></span><figcaption class="nota">Dentro una scheda: ${num("scheda-angolo")} meno ${num("spazio-2")}</figcaption></figure>`;
+  const [s, m, a] = ["stretta", "media", "ampia"].map(n => num("rottura-" + n));
+  $("forme").innerHTML = [["uno", "<i></i>", `Sotto ${s}`, `Una colonna, margine ${num("spazio-4")}, comandi in basso`], ["", "<i></i>", `Da ${s} a ${m - 1}`, `Una colonna, margine ${num("griglia-margine")}`],
+    ["", "<i></i><i></i>", `Da ${m} a ${a - 1}`, "Due metà, il pannello si apre sopra"], ["", '<i class="stretto"></i><i></i><i class="largo"></i>', `Da ${a}`, `Barra ${num("griglia-barra")}, contenuto, pannello ${num("larghezza-pannello")}`]]
+    .map(([c, dentro, t, n]) => `<div class="forma"><div class="schermo ${c}">${dentro}</div><b>${t}</b><span class="nota">${n}</span></div>`).join("");
+  $("larghezze").innerHTML = LARGHEZZE.map(([n, v, uso]) => `<tr><td>${n}</td><td>${num(v)}</td><td>${uso}</td></tr>`).join("")
+    + `<tr><td>Divisioni del contenuto</td><td>intero, due metà, due terzi e un terzo</td><td>Nessun'altra</td></tr>`;
+  $("rapporti").innerHTML = RAPPORTI.map(([n, r, uso]) => `<figure><i style="aspect-ratio:${r}"></i><figcaption class="nota"><b>${n}</b><br>${uso}</figcaption></figure>`).join("");
+  $("durate").innerHTML = DURATE.map(([n, v, uso]) => `<button class="pulsante" type="button" data-durata="${v}">${n} ${num("durata-" + v)} · ${uso}</button>`).join("");
+  $("livelli").innerHTML = LIVELLI.map(([n, uso]) => `<li><b>${leggi("livello-" + n)}</b><span>${n} · ${uso}</span></li>`).join("");
+}
+document.querySelectorAll("svg[data-ic]").forEach(s => s.innerHTML = ICONE[s.dataset.ic]);
+$("durate").addEventListener("click", e => {
+  const b = e.target.closest("[data-durata]"); if (!b) return;
+  const p = $("pista"); p.firstElementChild.style.transition = `left var(--durata-${b.dataset.durata}) var(--movimento-curva)`; p.classList.toggle("vai");
+});
+/* il pannello «Misure» scrive le variabili su :root: quando cambiano, numeri e tabelle si rifanno */
+new MutationObserver(() => requestAnimationFrame(disegna)).observe(R, { attributes: true, attributeFilter: ["style"] });
+disegna();
+</script>
+<script src="pannello.js"></script>
+</body>
+</html>

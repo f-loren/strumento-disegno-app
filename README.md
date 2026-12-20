@@ -2,14 +2,16 @@
 
 Per disegnare il flusso e le misure di un'app o di un sito **prima** del codice. L'AI non disegna l'app: costruisce lo strumento, e l'app la disegni tu.
 
-Quattro pezzi, tutti locali e senza dipendenze:
+Sei pezzi, tutti locali e senza dipendenze:
 
 | Pezzo | File | A che cosa serve |
 |---|---|---|
 | Percorso | `storymap.html` | Le parole di chi userà l'app, scritte in un `PERCORSO.md`, diventano una story map: passi in fila per luogo, sopra il perché, sotto il prodotto. Il testo sta accanto alla mappa e la mappa si rifà mentre scrivi; segnala i buchi con il numero di riga. |
 | Pannello | `prova-guidata.html` | Lo stesso `PERCORSO.md` diventa una prova dell'app a finestra sola, che cambia a ogni passo e dice dove sei. Stile Bozza per guardare il flusso senza i colori. Il pannello regola dal vivo la griglia (unità di spazio, barra laterale, margine), le misure per classe (pulsante, campo, riga, scheda, pannello, miniatura: altezza, corpo, angolo, spazio interno), icone, accento, chiaro/scuro e movimento, e scrive i valori in tre formati: `Theme.swift`, `tema.css` e `tokens.json` (formato DTCG, quello di Style Dictionary), che si può riaprire. |
-| Pannello sui mockup | `pannello.js` | Lo stesso pannello di griglia e classi sopra un mockup HTML o una pagina web: si aggancia con una riga, parte dai valori della pagina, cambia solo quelli che tocchi, e legge e scrive lo stesso `tokens.json` della prova guidata. |
-| Misuratore | `misura.py` | Conta nel codice (Swift, CSS e Python con Qt) le misure scritte a mano e mostra il disordine: quanti spazi, angoli, colori, ombre, livelli, caratteri e punti di rottura diversi, dove stanno, e quanto si riusano. |
+| Pannello sui mockup | `pannello.js` | Il sistema di misure intero sopra un mockup HTML o una pagina web: griglia, classi, caratteri (corpo base e rapporto), icone, larghezze, punti di rottura e durate. Si aggancia con una riga, parte dai valori della pagina, cambia solo quelli che tocchi (e quelli che ne derivano), e legge e scrive lo stesso `tokens.json` della prova guidata. |
+| Campionario | `campionario.html` | Una pagina che mostra tutto il sistema (distanze, caratteri, classi, icone, angoli, griglia, proporzioni, movimento, livelli) e si rifà mentre il pannello lo regola. Si copia nel progetto con `pannello.js` accanto e il `:root` del progetto al posto del suo. |
+| Generatore | `genera.py` | Dal `tokens.json` le variabili CSS su `:root`, l'enum `Tema` in Swift e il front matter del `DESIGN.md` (colors, typography, rounded, spacing), così i valori hanno una fonte sola; `--controlla` dice se un file non viene più dai token. |
+| Misuratore | `misura.py` | Conta nel codice (Swift, CSS e Python con Qt) le misure scritte a mano e mostra il disordine: spazi, angoli, altezze, larghezze, corpi, durate, colori, ombre, livelli, icone, colonne e punti di rottura, dove stanno, e quanto si riusano. Coi token dice che cosa sta fuori dal sistema, e fa da controllo che blocca. |
 
 ## Usarlo
 
@@ -20,9 +22,12 @@ git clone https://github.com/f-loren/strumento-disegno-app.git
 open strumento-disegno-app/storymap.html
 open strumento-disegno-app/prova-guidata.html
 python3 strumento-disegno-app/misura.py "<cartella del progetto>"   # scrive misure-<nome>.html
+python3 strumento-disegno-app/genera.py docs/tokens.json --css web/tema.css --swift App/Tema.swift --design docs/DESIGN.md
 ```
 
-Opzioni del misuratore: `--unita 4` (unità della scala degli spazi), `--token tokens.json` (segna angoli, spazi e dimensioni fuori dalla tabella per classe), `--out rapporto.html`, `--json`. Legge soltanto: non modifica il progetto. In un progetto Swift salta HTML, `docs/` e `mockup/`. Nei file Python che importano PyQt o PySide conta le chiamate con numeri scritti (`setFixedSize`, `setContentsMargins`, `setSpacing`, `setPixelSize`, `QFont`, `QColor`, `setDuration`, `setZValue`) e i fogli di stile nelle stringhe di `setStyleSheet` e nei file `.qss`; salta `venv/`. Controllo veloce: `python3 prova_misura.py`.
+Opzioni del misuratore: `--unita 4` (unità della scala degli spazi), `--token tokens.json` (segna i valori fuori dal sistema: ogni voce che i token nominano), `--out rapporto.html`, `--json`, `--includi docs,mockup` (legge anche cartelle che di solito salta), `--icona 'ic \S+ (\d+)(?: ([\d.]+))?'` (le chiamate d'icona del progetto: gruppo 1 la grandezza, gruppo 2 lo spessore; le `<svg width>` e gli `stroke-width` nell'HTML li vede da solo). Come **controllo che blocca**: `--severo` (con `--token`) esce con 1 se un valore è fuori dai token o se un nome ripete il numero (`--f15: 15px` è un numero travestito, e non conta fra i valori con nome); zero, il filetto da 1, il mezzo gradino 2 negli spazi, `0.01ms` di «riduci movimento» e una rottura meno un soffio (`519.98px` per 520) passano sempre); `--prima conto.json` esce con 1 se una voce ha più misure a mano del conto salvato (`misura.py . --json > conto.json`), per i progetti che partono da lontano. Legge soltanto: non modifica il progetto. In un progetto Swift salta HTML, `docs/` e `mockup/`. Nei file Python che importano PyQt o PySide conta le chiamate con numeri scritti (`setFixedSize`, `setContentsMargins`, `setSpacing`, `setPixelSize`, `QFont`, `QColor`, `setDuration`, `setZValue`) e i fogli di stile nelle stringhe di `setStyleSheet` e nei file `.qss`; salta `venv/`. Controlli veloci: `python3 prova_misura.py` e `python3 prova_genera.py`.
+
+Il generatore riscrive nel `DESIGN.md` solo le voci che i token hanno (le altre restano, e le elenca: di solito sono valori rimasti indietro); un gruppo che non sa tradurre lo nomina in un commento. Nomi: `classi.pulsante.altezza` → `--pulsante-altezza` e `Tema.Pulsante.altezza`; `spazio.4` → `--spazio-4` e `Tema.Spazio.s4`; durate in Swift in secondi.
 
 Per aggiornare una copia già scaricata: `git -C strumento-disegno-app pull`.
 
@@ -34,20 +39,20 @@ python3 strumento-disegno-app/sorgenti/build.py --percorso docs/PERCORSO.md   # 
 
 Sono queste le pagine da pubblicare e da linkare; le decisioni scritte «superata da …» non danno l'avviso «nessun passo la usa».
 
-## Griglia e classi: gli stessi nomi dappertutto
+## Il sistema di misure: gli stessi nomi dappertutto
 
-Le misure hanno un nome per classe, uguale nella prova guidata, in `pannello.js`, in `tema.css`, nei token e in `Theme.swift`:
+Pochi numeri di partenza (unità, corpo base, rapporto, tratto delle icone) e regole per ricavare il resto; le regole, i valori di partenza per stack e chi li sceglie stanno nella skill `direzione-visiva` (`references/classi-e-griglia.md`). L'elenco delle misure sta in un posto solo, `sorgenti/classi.js`; i valori di partenza per il web in `esempi/tokens-web.json`.
 
-| Classe | Variabili CSS | Token | Swift |
+| Gruppo | Variabili CSS (su `:root`) | Token | Swift |
 |---|---|---|---|
-| Griglia | `--griglia-unita`, `--griglia-barra`, `--griglia-margine`; gradini `--spazio-minimo`, `-piccolo`, `-medio`, `-grande` (×1, ×2, ×3, ×5) | `griglia.*`, `spazio.*` | `Tema.Griglia.*`, `Tema.Spazio.*` |
-| Pulsante | `--pulsante-altezza`, `--pulsante-corpo`, `--pulsante-angolo` | `classi.pulsante.*` | `Tema.Pulsante.*` |
-| Campo | `--campo-altezza`, `--campo-angolo` | `classi.campo.*` | `Tema.Campo.*` |
-| Riga di elenco | `--riga-altezza`, `--riga-angolo` | `classi.riga.*` | `Tema.Riga.*` |
-| Scheda | `--scheda-spazio`, `--scheda-angolo` | `classi.scheda.*` | `Tema.Scheda.*` |
-| Pannello e finestra | `--pannello-angolo` | `classi.pannello.*` | `Tema.Pannello.*` |
-| Miniatura | `--miniatura-larghezza`, `--miniatura-angolo` | `classi.miniatura.*` | `Tema.Miniatura.*` |
-| Colore | `--accento` | `colore.accento` | asset «Accento» |
+| Griglia | `--griglia-unita`, `--griglia-barra`, `--griglia-margine` | `griglia.*` | `Tema.Griglia.*` |
+| Distanze (ricavate) | `--spazio-1`, `-2`, `-3`, `-4`, `-5`, `-6`, `-8`, `-12`: il nome è il moltiplicatore dell'unità | `spazio.*` | `Tema.Spazio.s4` |
+| Classi | `--pulsante-altezza/corpo/angolo`, `--campo-altezza/angolo`, `--riga-altezza/angolo`, `--scheda-spazio/angolo`, `--pannello-angolo`, `--miniatura-larghezza/angolo`, `--etichetta-altezza/angolo`, `--segno-angolo` | `classi.<classe>.*` | `Tema.Pulsante.*` … |
+| Caratteri | `--carattere-base`, `--carattere-rapporto`, `--carattere-famiglia`; ricavati `--corpo-<ruolo>`, `--interlinea-<ruolo>`, `--peso-<ruolo>` (didascalia, secondario, testo, titolo-3, titolo-2, titolo-1, cifra) | `carattere.*`, `corpo.*`, `interlinea.*`, `peso.*` | `Tema.Corpo.testo` … |
+| Icone | `--icona-tratto`, `--icona-piccola/media/grande`; ricavati `--icona-<grandezza>-tratto` (spessore = tratto × 24 / grandezza) | `icona.*` | `Tema.Icona.*` |
+| Larghezze e rotture | `--larghezza-pannello/scheda/modulo/pagina/ampia`, `--rottura-stretta/media/ampia`, `--tocco-minimo` | `larghezza.*`, `rottura.*`, `tocco.*` | `Tema.Larghezza.*` … |
+| Movimento e livelli | `--durata-rapida/normale/ampia/foglio`, `--movimento-curva`, `--livello-fisso/barra/menu/foglio/avviso/visore` | `durata.*`, `movimento.*`, `livello.*` | `Tema.Durata.*` (secondi) … |
+| Colore | `--colore-<nome>` (`--colore-accento`; le pagine fatte prima usano `--accento`) | `colore.*` | `Tema.Colore.*` |
 
 Un mockup che usa questi nomi si regola dal vivo aggiungendo in fondo, accanto a una copia di `pannello.js`:
 
@@ -55,7 +60,7 @@ Un mockup che usa questi nomi si regola dal vivo aggiungendo in fondo, accanto a
 <script src="pannello.js"></script>
 ```
 
-Le variabili vanno dichiarate su `:root` (in px, rem o em): il pannello legge e scrive lì, e una variabile ridichiarata dentro un elemento lo scavalca. Il pulsante «Misure» in basso a destra apre il pannello. I valori toccati restano salvati per quella pagina nel browser; «Valori della pagina» li toglie. «Scarica tokens.json» (o «Copia token» dove scaricare non si può) dà il file da riaprire nella prova guidata, da passare al misuratore con `--token` e da cui scrivere la tabella del DESIGN.md. Un token aperto dalla prova guidata tiene anche ciò che `pannello.js` non regola (curva, icone). L'elenco delle classi sta in un posto solo, `sorgenti/classi.js`.
+Le variabili vanno dichiarate su `:root` (in px, rem, em, ms o numero): il pannello legge e scrive lì, e una variabile ridichiarata dentro un elemento lo scavalca. Il pulsante «Misure» in basso a destra apre il pannello, a gruppi che si aprono. I valori toccati restano salvati per quella pagina nel browser; «Valori della pagina» li toglie. Toccare un numero di partenza riscrive anche i valori che ne derivano: l'unità rifà le distanze, corpo base e rapporto rifanno corpi e interlinee (e il pulsante resta nel suo ruolo della scala), il tratto rifà gli spessori delle icone. Un angolo a metà altezza o più si scrive 999 (pillola), così resta tondo a ogni altezza. «Scarica tokens.json» (o «Copia token» dove scaricare non si può) dà il file da riaprire nella prova guidata, da passare a `genera.py` e al misuratore con `--token`. Un token aperto con «Apri token» tiene anche ciò che il pannello non regola (colori, curva, famiglia del carattere): per non perderli, si apre per primo il `tokens.json` del progetto. La prova guidata regola solo griglia e classi; icone e movimento lì hanno i loro comandi.
 
 ## Il formato di PERCORSO.md
 
@@ -92,7 +97,7 @@ Il dettaglio di ogni riga delle schermate sta nel pannello **Formato** della pro
 
 ## Modificare le pagine
 
-Le pagine pubblicate sono file unici, con il font dentro. Si modificano i sorgenti in `sorgenti/` e si rifanno con:
+Le pagine pubblicate sono file unici, con il font dentro (il campionario usa il carattere del sistema e prende il suo `:root` da `esempi/tokens-web.json`). Si modificano i sorgenti in `sorgenti/` e si rifanno con:
 
 ```sh
 python3 sorgenti/build.py
@@ -104,4 +109,4 @@ Funzioni prese a modello da progetti maturi, riscritte da zero senza dipendenze:
 
 ## Licenze
 
-Codice: MIT (`LICENSE`). Font Jost: SIL Open Font License 1.1 (`sorgenti/font/OFL.txt`).
+Codice: MIT (`LICENSE`). Font Jost: SIL Open Font License 1.1 (`sorgenti/font/OFL.txt`). Icone del campionario: tracciati di [Lucide](https://lucide.dev), licenza ISC.

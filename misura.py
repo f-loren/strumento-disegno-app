@@ -4,7 +4,10 @@ e scrive un rapporto HTML: quante sono, quanti valori diversi, dove stanno,
 e in quale gradino della scala del pannello cadrebbero.
 
 Uso:  python3 misura.py <cartella del progetto> [--unita 4] [--token tokens.json] [--out rapporto.html] [--json]
-Con --token (il tokens.json del pannello) dice quali angoli, spazi e altezze stanno fuori dalla tabella per classe.
+                        [--includi docs,mockup] [--icona REGEX] [--severo] [--prima conto.json]
+Con --token (il tokens.json del pannello) dice quali valori stanno fuori dal sistema di misure.
+Come controllo che blocca: --severo esce con 1 se c'è un valore fuori dai token o un nome che ripete il numero;
+--prima esce con 1 se una voce ha più misure a mano del conto salvato prima (python3 misura.py . --json > conto.json).
 Nessuna dipendenza. Legge soltanto: non modifica nessun file del progetto.
 """
 import argparse, colorsys, html, json, os, re, sys
@@ -18,7 +21,8 @@ NUM = r"(\d+(?:\.\d+)?)"
 CATEGORIE = {
     "spazi": "Spazi (padding, spacing, margini, gap)",
     "angoli": "Angoli arrotondati",
-    "dimensioni": "Dimensioni fisse (larghezze, altezze)",
+    "altezze": "Altezze fisse",
+    "larghezze": "Larghezze fisse",
     "testo": "Corpi del testo fissi",
     "durate": "Durate delle animazioni",
     "colori": "Colori scritti a mano",
@@ -26,8 +30,12 @@ CATEGORIE = {
     "livelli": "Livelli (z-index)",
     "font": "Famiglie di caratteri",
     "breakpoint": "Punti di rottura (@media)",
+    "icone": "Grandezze delle icone",
+    "tratti": "Spessori del tratto delle icone",
+    "colonne": "Colonne scritte a mano (grid-template-columns)",
+    "nomi-numero": "Nomi che ripetono il numero (--f15: 15px)",
 }
-STRINGHE = {"colori", "ombre", "font", "breakpoint"}  # valori che si contano come testo, non come numero
+STRINGHE = {"colori", "ombre", "font", "breakpoint", "colonne", "nomi-numero"}  # valori che si contano come testo, non come numero
 
 # ── Swift ──
 SW = [
@@ -35,7 +43,8 @@ SW = [
     ("spazi", re.compile(r"\bspacing:\s*" + NUM)),
     ("angoli", re.compile(r"cornerRadius:\s*" + NUM)),
     ("angoli", re.compile(r"\.cornerRadius\(\s*" + NUM)),
-    ("dimensioni", re.compile(r"\b(?:min|max|ideal)?(?:[Ww]idth|[Hh]eight):\s*" + NUM)),
+    ("larghezze", re.compile(r"\b(?:min|max|ideal)?[Ww]idth:\s*" + NUM)),
+    ("altezze", re.compile(r"\b(?:min|max|ideal)?[Hh]eight:\s*" + NUM)),
     ("testo", re.compile(r"\.system\(\s*size:\s*" + NUM)),
     ("durate", re.compile(r"\b(?:duration|response):\s*" + NUM)),
     ("colori", re.compile(r"(Color\(\s*(?:red|hue|white):|Color\(\s*hex:|#[0-9a-fA-F]{6}\b)")),
@@ -56,12 +65,15 @@ QT_IMPORT = re.compile(r"\b(?:PyQt[56]|PySide[26])\b")
 NUMERO = re.compile(r"(?<![\w.])-?\d+(?:\.\d+)?(?![\w.])")
 
 # ── CSS ──
-CSS_DECL = re.compile(r"(?<![\w-])(-{0,2}[a-z][a-z-]*)\s*:\s*([^;{}]+)")
+CSS_DECL = re.compile(r"(?<![\w-])(-{0,2}[a-z][a-z0-9-]*)\s*:\s*([^;{}]+)")
 PX = re.compile(r"(?<![\w.#-])(\d*\.?\d+)px\b")
 MS = re.compile(r"(?<![\w.-])(\d*\.?\d+)(ms|s)\b")
 HEX = re.compile(r"#[0-9a-fA-F]{3,8}\b")
 FUNZ_COLORE = re.compile(r"(?:rgba?|hsla?)\([^)]*\)")
 MEDIA = re.compile(r"\((min|max)-width\s*:\s*(\d*\.?\d+)(px|em|rem)\s*\)")
+SVG_LARGO = re.compile(r"<svg\b[^>]*?\swidth=[\"']?(\d*\.?\d+)(?:px)?(?![\w%.])")
+SVG_TRATTO = re.compile(r"\bstroke-width=[\"']?(\d*\.?\d+)")
+VAR = re.compile(r"var\(\s*(--[\w-]+)")
 IMPORTANTE = re.compile(r"!\s*important")
 
 
@@ -83,17 +95,24 @@ def css_cat(prop):
     if prop in ("border-radius",) or prop.endswith("-radius"): return "angoli"
     if prop.startswith(("padding", "margin")) or prop in ("gap", "row-gap", "column-gap", "inset"): return "spazi"
     if prop == "font-size" or prop == "font": return "testo"
-    if prop in ("width", "height", "min-width", "max-width", "min-height", "max-height", "flex-basis"): return "dimensioni"
+    if prop in ("width", "min-width", "max-width", "flex-basis"): return "larghezze"
+    if prop in ("height", "min-height", "max-height"): return "altezze"
+    if prop == "stroke-width": return "tratti"
     return None
 
 
-def leggi(cartella):
+def leggi(cartella, includi=(), icona=None):
+    """includi: cartelle da non saltare (docs, mockup); icona: regex delle chiamate d'icona del progetto,
+    gruppo 1 la grandezza e gruppo 2 (facoltativo) lo spessore, per esempio 'ic \\S+ (\\d+)(?: ([\\d.]+))?'."""
     trovate = []          # (categoria, valore, file, riga, testo)
     con_nome = Counter()  # categoria -> usi di valori con nome
     file_letti = Counter()
+    var = {"decl": {}, "usi": []}  # variabili CSS dichiarate e usate, per trovare i nomi che ripetono il numero
+    salta = SALTA - set(includi)
+    icona = re.compile(icona) if icona else None
     swift = any(f.endswith(".swift") for r_, c_, ff in os.walk(cartella) for f in ff)
     for radice, cartelle, files in os.walk(cartella):
-        cartelle[:] = sorted(c for c in cartelle if c not in SALTA and not c.startswith("."))
+        cartelle[:] = sorted(c for c in cartelle if c not in salta and not c.startswith("."))
         for f in sorted(files):
             est = os.path.splitext(f)[1].lower()
             if est not in (".swift", ".css", ".scss", ".html", ".qss", ".py"): continue
@@ -105,9 +124,42 @@ def leggi(cartella):
             if est == ".py" and not QT_IMPORT.search("\n".join(righe)): continue  # solo i file che usano Qt
             file_letti[est] += 1
             if est == ".swift": _swift(righe, rel, trovate, con_nome)
-            elif est == ".py": _python(righe, rel, trovate, con_nome)
-            else: _css(righe, rel, trovate, con_nome, est == ".html")
+            elif est == ".py": _python(righe, rel, trovate, con_nome, var)
+            else: _css(righe, rel, trovate, con_nome, est == ".html", var)
+            if est == ".html" or icona: _icone(righe, rel, trovate, icona, est == ".html")
+    _nomi_numero(var, trovate, con_nome)
     return trovate, con_nome, file_letti
+
+
+def _icone(righe, rel, trovate, icona, e_html):
+    """Grandezze e spessori delle icone scritti nel markup (<svg width="16" stroke-width="2">) o passati a un aiuto del progetto."""
+    for n, r in enumerate(righe, 1):
+        if e_html:
+            for x in SVG_LARGO.findall(r):
+                # più larga è un'illustrazione o un logo; larga 0 è il foglio nascosto dei <symbol>
+                if 0 < float(x) <= 48: trovate.append(("icone", float(x), rel, n, r.strip()))
+            for x in SVG_TRATTO.findall(r): trovate.append(("tratti", float(x), rel, n, r.strip()))
+        for m in (icona.finditer(r) if icona else ()):
+            for cat, x in zip(("icone", "tratti"), m.groups()):
+                if x: trovate.append((cat, float(x), rel, n, r.strip()))
+
+
+def _nomi_numero(var, trovate, con_nome):
+    """--f15: 15px è un numero con un altro nome, non un valore del sistema: si conta a parte e non fra i valori con nome."""
+    def ripete(nome, val):
+        # anche con un piccolo scarto: in FrameClub --f15 vale 0.882rem, cioè 14,1px
+        m = re.fullmatch(r"\s*(\d*\.?\d+)(px|ms|s|rem|em)?\s*", val)
+        if not m: return False
+        v = float(m.group(1)) * {"rem": 16, "em": 16, "s": 1000}.get(m.group(2), 1)
+        return any(abs(float(k) - v) <= .1 * max(float(k), v) for k in re.findall(r"\d+(?:\.\d+)?", nome))
+    cattivi = {n for n, v in var["decl"].items() if ripete(n, v)}
+    tolti = set()
+    for cat, nomi, rel, n, testo in var["usi"]:
+        for nome in nomi:
+            if nome in cattivi:
+                trovate.append(("nomi-numero", nome, rel, n, testo))
+                if cat and (rel, n, testo, cat) not in tolti:
+                    tolti.add((rel, n, testo, cat)); con_nome[cat] -= 1
 
 
 def _swift(righe, rel, trovate, con_nome):
@@ -140,7 +192,7 @@ def _senza_commento(r):
     return r
 
 
-def _python(righe, rel, trovate, con_nome):
+def _python(righe, rel, trovate, con_nome, var):
     senza = []
     for r in righe:
         s = _senza_commento(r)
@@ -148,9 +200,12 @@ def _python(righe, rel, trovate, con_nome):
         con_nome["swift"] += len(SW_NOME.findall(s))  # stessa conta dei valori con nome (Tema.Spazio…)
     for n, (r, s) in enumerate(zip(righe, senza), 1):
         for m in QT_CHIAMATA.finditer(s):
-            cat = QT_CAT.get(m.group(1), "dimensioni")
-            for x in NUMERO.findall(m.group(2)):  # solo i numeri scritti: setFixedSize(w, 30) conta 30
-                v = float(x)
+            nome = m.group(1)
+            for i, arg in enumerate(m.group(2).split(",")):
+                if not NUMERO.fullmatch(arg.strip()): continue  # solo i numeri scritti: setFixedSize(w, 30) conta 30
+                v = float(arg)
+                # setFixedSize(w, h), resize, QSize: prima la larghezza, poi l'altezza
+                cat = QT_CAT.get(nome) or ("altezze" if nome.endswith("Height") or (not nome.endswith("Width") and i == 1) else "larghezze")
                 if v == 0 and cat != "livelli": continue
                 trovate.append((cat, v / 1000 if cat == "durate" else v, rel, n, r.strip()))  # Qt: millisecondi
         for m in QT_FONT.finditer(s):
@@ -158,10 +213,10 @@ def _python(righe, rel, trovate, con_nome):
             if m.group(2): trovate.append(("testo", float(m.group(2)), rel, n, r.strip()))
         for m in QT_COLORE.finditer(s):
             trovate.append(("colori", colore(m.group(1) or "rgb(" + m.group(2) + ")"), rel, n, r.strip()))
-    _css(senza, rel, trovate, con_nome, False)  # setStyleSheet("padding: 8px; …") e QSS nelle stringhe
+    _css(senza, rel, trovate, con_nome, False, var)  # setStyleSheet("padding: 8px; …") e QSS nelle stringhe
 
 
-def _css(righe, rel, trovate, con_nome, e_html):
+def _css(righe, rel, trovate, con_nome, e_html, var):
     in_style = not e_html
     for n, r in enumerate(righe, 1):
         if e_html:
@@ -177,10 +232,17 @@ def _css(righe, rel, trovate, con_nome, e_html):
             prop, val = m.group(1).lower(), m.group(2)
             if r[m.end():m.end() + 1] == "{": continue  # è un selettore (li:not(#fab){…}), non una dichiarazione
             if prop.startswith("--"):
+                var["decl"][prop] = val
                 continue  # le variabili sono i valori con nome: non si contano come misure a mano
             if "var(" in val:
-                cat = css_cat(prop) or ("durate" if prop.startswith(("transition", "animation")) else None)
+                cat = css_cat(prop) or ("durate" if prop.startswith(("transition", "animation")) else
+                                        "colonne" if prop == "grid-template-columns" else None)
                 if cat: con_nome[cat] += 1
+                var["usi"].append((cat, VAR.findall(val), rel, n, r.strip()))
+            if prop == "grid-template-columns":
+                if PX.search(re.sub(r"var\([^)]*\)", "", val)):
+                    trovate.append(("colonne", " ".join(IMPORTANTE.sub("", val).split()), rel, n, r.strip()))
+                continue
             if prop.startswith(("transition", "animation")):
                 for x, u in MS.findall(val):
                     trovate.append(("durate", float(x) / (1000 if u == "ms" else 1), rel, n, r.strip()))
@@ -203,7 +265,7 @@ def _css(righe, rel, trovate, con_nome, e_html):
 
 
 def scala(u):
-    return [("minimo", u), ("piccolo", 2 * u), ("medio", 3 * u), ("grande", 5 * u)]
+    return [(f"spazio-{n}", n * u) for n in (1, 2, 3, 4, 5, 6, 8, 12)]
 
 
 def gradino(v, u):
@@ -211,31 +273,52 @@ def gradino(v, u):
     return nome, g
 
 
-TABELLA = ("angoli", "spazi", "dimensioni")
-DOVE = {"angolo": "angoli", "spazio": "spazi", "altezza": "dimensioni", "larghezza": "dimensioni",
-        "unita": "spazi", "margine": "spazi", "barra": "dimensioni"}
+TABELLA = ("angoli", "spazi", "altezze", "larghezze", "testo", "durate", "livelli", "breakpoint", "icone", "tratti")
 
 
 def tabella(percorso):
-    """Dal tokens.json del pannello: i valori ammessi per angoli, spazi e dimensioni, in px."""
+    """Dal tokens.json del pannello: i valori ammessi per ogni voce, in px (durate in secondi).
+    Una voce che i token non nominano non si giudica: token vecchi senza durate non mettono fuori tutte le durate."""
     with open(percorso, encoding="utf-8") as f: j = json.load(f)
     if not isinstance(j, dict): raise ValueError("il file non è un oggetto di token")
-    def px(x):
-        m = re.fullmatch(r"\s*(-?\d*\.?\d+)\s*(px|rem|em)?\s*", str(x.get("$value", ""))) if isinstance(x, dict) else None
-        return float(m.group(1)) * (16 if m.group(2) in ("rem", "em") else 1) if m else None
-    T = {"angoli": {0.0}, "spazi": {0.0, 2.0}, "dimensioni": set()}  # 2: il passo ammesso dentro i controlli piccoli
+    def num(x):
+        m = re.fullmatch(r"\s*(-?\d*\.?\d+)\s*(px|rem|em|ms|s)?\s*", str(x.get("$value", ""))) if isinstance(x, dict) else None
+        if not m: return None
+        return float(m.group(1)) / 1000 if m.group(2) == "ms" else float(m.group(1)) * {"rem": 16, "em": 16}.get(m.group(2), 1)  # ms come nel CSS: / 1000
     ogg = lambda x: x if isinstance(x, dict) else {}  # un token scritto a mano può avere liste o stringhe al posto dei gruppi
-    T["spazi"] |= {px(v) for v in ogg(j.get("spazio")).values()}
-    misure = list(ogg(j.get("griglia")).items())
-    misure += [(m, v) for cl in ogg(j.get("classi")).values() for m, v in ogg(cl).items()]
-    for m, v in misure:
-        if m in DOVE: T[DOVE[m]].add(px(v))
-    return {c: {x for x in v if x is not None} for c, v in T.items()}
+    T = defaultdict(set)
+    def metti(cat, x):
+        if (v := num(x)) is not None: T[cat].add(v)
+    for v in ogg(j.get("spazio")).values(): metti("spazi", v)
+    for m, v in ogg(j.get("griglia")).items(): metti({"barra": "larghezze"}.get(m, "spazi"), v)
+    for cl in ogg(j.get("classi")).values():
+        for m, v in ogg(cl).items():
+            for cat in {"angolo": ["angoli"], "spazio": ["spazi"], "corpo": ["testo"], "larghezza": ["larghezze"],
+                        "altezza": ["altezze", "larghezze"]}.get(m, []): metti(cat, v)  # un tondo è largo quanto è alto
+    for v in ogg(j.get("corpo")).values(): metti("testo", v)
+    for v in ogg(j.get("larghezza")).values(): metti("larghezze", v)
+    for v in ogg(j.get("tocco")).values(): metti("altezze", v); metti("larghezze", v)
+    for v in ogg(j.get("durata")).values(): metti("durate", v)
+    for v in ogg(j.get("livello")).values(): metti("livelli", v)
+    for v in ogg(j.get("rottura")).values(): metti("breakpoint", v)
+    for m, v in ogg(j.get("icona")).items():
+        if m.endswith("-tratto"): metti("tratti", v)
+        elif m != "tratto":
+            for cat in ("icone", "altezze", "larghezze"): metti(cat, v)  # .ic{width:16px;height:16px}
+    # sempre ammessi: zero, il filetto da 1 e il passo di 2 dentro i controlli piccoli
+    for cat, base in (("angoli", {0.0}), ("spazi", {0.0, 1.0, 2.0}), ("altezze", {0.0, 1.0}), ("larghezze", {0.0, 1.0}),
+                      ("durate", {0.0}), ("livelli", {0.0})):
+        if cat in T: T[cat] |= base
+    return dict(T)
 
 
 def in_tabella(cat, v, T):
+    if cat == "breakpoint": v = float(re.search(r"\d*\.?\d+", v).group())
     # un angolo grandissimo (999px, 9999px) è un tondo pieno: una scelta voluta, non un valore a caso
-    return v in T[cat] or (cat == "angoli" and v >= 999)
+    # max-width: 519.98px è il 520 dei token meno un soffio (così due regole non si sovrappongono);
+    # 0.01ms o 1e-05s è il movimento spento di «riduci movimento»
+    return (v in T[cat] or (cat == "angoli" and v >= 999) or (cat == "durate" and v < .02)
+            or (cat == "breakpoint" and any(abs(v - t) <= .05 for t in T[cat])))
 
 
 def fmt(v):
@@ -254,11 +337,11 @@ def riassunto(trovate, con_nome, u, T=None):
             "usi": len(L), "diversi": len(c), "con_nome": con_nome.get(cat, 0),
             "valori": [{"valore": fmt(v), "usi": k,
                         "gradino": (gradino(v, u) if cat == "spazi" and not isinstance(v, str) and not T else None),
-                        "tabella": (in_tabella(cat, v, T) if T and cat in TABELLA and not isinstance(v, str) else None),
+                        "tabella": (in_tabella(cat, v, T) if T and cat in T and (cat == "breakpoint" or not isinstance(v, str)) else None),
                         "dove": [f"{t[2]}:{t[3]}" for t in L if t[1] == v][:40]}
                        for v, k in sorted(c.items(), key=lambda x: tono(x[0]) if cat == "colori" else (isinstance(x[0], str), x[0]))],
         }
-    if T: out["fuori tabella"] = {c: [v["valore"] for v in out[c]["valori"] if v["tabella"] is False] for c in TABELLA}
+    if T: out["fuori tabella"] = {c: [v["valore"] for v in out[c]["valori"] if v["tabella"] is False] for c in TABELLA if c in T}
     return out
 
 
@@ -300,7 +383,7 @@ def pagina(nome, cartella, R, u, file_letti, nomi_swift=0, token=None):
          f"<p class='sotto'>{date.today():%d/%m/%Y} · {html.escape(cartella)} · {', '.join(f'{k} {e}' for e, k in sorted(file_letti.items())) or 'nessun file'}</p>",
          "<div class='cifre'>",
          f"<div class='cifra'><b>{tot}</b><span>misure scritte a mano</span></div>",
-         f"<div class='cifra'><b>{sp['diversi']}</b><span>spazi diversi (la scala ne ha 4)</span></div>",
+         f"<div class='cifra'><b>{sp['diversi']}</b><span>spazi diversi (la scala ne ha 8)</span></div>",
          f"<div class='cifra'><b>{R['angoli']['diversi']}</b><span>angoli diversi</span></div>",
          f"<div class='cifra'><b>{R['colori']['diversi']}</b><span>colori diversi</span></div>",
          f"<div class='cifra'><b>{nomi}</b><span>usi di valori con nome</span></div>",
@@ -310,7 +393,7 @@ def pagina(nome, cartella, R, u, file_letti, nomi_swift=0, token=None):
          f"<p class='nota'>Scala del pannello con unità {u}: " + " · ".join(f"{n} {g}" for n, g in scala(u)) +
          ". Per gli spazi la colonna a destra dice in quale gradino cadrebbe ogni valore: in verde se c'è già, in ocra se va spostato.</p>"
          if not token else
-         f"<p class='nota'>Tabella per classe da {html.escape(token)}: per angoli, spazi e dimensioni la colonna a destra dice se il valore "
+         f"<p class='nota'>Sistema di misure da {html.escape(token)}: per ogni voce che i token nominano la colonna a destra dice se il valore "
          "è nella tabella (verde) o fuori (ocra). Un valore fuori va portato a una classe, o diventa una riga nuova della tabella.</p>"]
     for cat, titolo in CATEGORIE.items():
         d = R[cat]
@@ -331,7 +414,7 @@ def pagina(nome, cartella, R, u, file_letti, nomi_swift=0, token=None):
             if v.get("tabella") is not None:
                 g = f"<span class='g{'' if v['tabella'] else ' sposta'}'>{'in tabella' if v['tabella'] else 'fuori tabella ←'}</span>"
             sw = f"<i class='sw' style='background:{html.escape(v['valore'])}'></i>" if cat == "colori" else ""
-            lungo = " lungo" if cat in ("ombre", "font", "breakpoint") else " colore" if cat == "colori" else ""
+            lungo = " lungo" if cat in ("ombre", "font", "breakpoint", "colonne", "nomi-numero") else " colore" if cat == "colori" else ""
             h.append(f"<details class='r{lungo}'><summary><span class='v'>{sw}{html.escape(v['valore'])}</span><span><span class='bar' style='display:block;width:{max(2, v['usi'] / mx * 100):.0f}%'></span></span>"
                      f"<span class='n'>{v['usi']}×</span>{g or '<span></span>'}</summary>"
                      f"<code>{html.escape(chr(10).join(v['dove']))}</code></details>")
@@ -344,7 +427,11 @@ def main():
     a = argparse.ArgumentParser(description="Trova le misure scritte a mano in un progetto Swift, web o Python con Qt.")
     a.add_argument("cartella")
     a.add_argument("--unita", type=float, default=4, help="unità della scala degli spazi (predefinita 4)")
-    a.add_argument("--token", help="tokens.json del pannello: segna i valori fuori dalla tabella per classe")
+    a.add_argument("--token", help="tokens.json del pannello: segna i valori fuori dal sistema di misure")
+    a.add_argument("--includi", default="", help="cartelle da leggere anche se di solito si saltano, separate da virgole (docs,mockup)")
+    a.add_argument("--icona", help="regex delle chiamate d'icona del progetto: gruppo 1 la grandezza, gruppo 2 lo spessore")
+    a.add_argument("--severo", action="store_true", help="esce con 1 se un valore è fuori dai token o un nome ripete il numero")
+    a.add_argument("--prima", help="conto salvato con --json: esce con 1 se una voce ha più misure a mano di allora")
     a.add_argument("--out", help="file HTML del rapporto (predefinito: misure-<nome>.html nella cartella corrente)")
     a.add_argument("--json", action="store_true", help="scrive anche il riassunto in JSON sullo standard output")
     x = a.parse_args()
@@ -352,7 +439,9 @@ def main():
     if not os.path.isdir(cart):
         sys.exit(f"Cartella non trovata: {cart}")
     nome = os.path.basename(cart.rstrip(os.sep))
-    trovate, con_nome, letti = leggi(cart)
+    try: trovate, con_nome, letti = leggi(cart, [c for c in x.includi.split(",") if c], x.icona)
+    except re.error as e: sys.exit(f"--icona non è una regex valida: {e}")
+    if x.severo and not x.token: sys.exit("--severo vuole anche --token: senza token non si sa che cosa è fuori dal sistema")
     T = None
     if x.token:
         try: T = tabella(os.path.expanduser(x.token))
@@ -366,6 +455,22 @@ def main():
     if x.json:
         print(json.dumps({c: {k: R[c][k] for k in ("usi", "diversi", "con_nome")} | {"valori": [(v["valore"], v["usi"]) for v in R[c]["valori"]]} for c in CATEGORIE} | {"!important": R["!important"]} | ({"fuori tabella": R["fuori tabella"]} if T else {}), ensure_ascii=False))
     print(f"Rapporto: {os.path.abspath(out)}", file=sys.stderr)
+    errori = []
+    if x.severo:
+        errori += [f"{c} fuori dai token: {', '.join(v)}" for c, v in R["fuori tabella"].items() if v]
+        if R["nomi-numero"]["usi"]: errori.append("nomi che ripetono il numero: " + ", ".join(v["valore"] for v in R["nomi-numero"]["valori"]))
+    if x.prima:
+        try:
+            with open(os.path.expanduser(x.prima), encoding="utf-8") as f: P = json.load(f)
+        except (OSError, ValueError) as e: sys.exit(f"Conto di prima non leggibile: {e}")
+        errori += [f"{c}: {R[c]['usi']} misure a mano, prima {P[c]['usi']}" for c in CATEGORIE
+                   if isinstance(P.get(c), dict) and R[c]["usi"] > P[c].get("usi", 0)]
+        if isinstance(P.get("dimensioni"), dict) and "altezze" not in P:  # conto salvato prima che altezze e larghezze si separassero
+            d = R["altezze"]["usi"] + R["larghezze"]["usi"]
+            if d > P["dimensioni"].get("usi", 0): errori.append(f"altezze e larghezze: {d} misure a mano, prima {P['dimensioni']['usi']} dimensioni")
+    if errori:
+        print("Controllo non passato:\n- " + "\n- ".join(errori), file=sys.stderr)
+        sys.exit(1)
 
 
 if __name__ == "__main__":
