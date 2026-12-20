@@ -45,15 +45,15 @@ assert R["fuori tabella"] == {"angoli": [], "spazi": ["6"], "altezze": ["240"], 
 # web: nomi che ripetono il numero, icone, colonne, altezze e larghezze, durate, cartelle saltate, controllo che blocca
 import subprocess
 CSS = """:root{--f15:0.882rem;--corpo-testo:17px;--spazio-4:16px;--corpo-titolo-3:19px}
-.a{font-size:var(--f15);padding:var(--spazio-4);height:36px;width:120px;transition:opacity .2s}
+.a{font-size:var(--f15);padding:var(--spazio-4);height:36px;width:120px;transition:opacity .2s,transform 350ms}
 .b{font:var(--corpo-testo) sans-serif;grid-template-columns:240px 1fr;z-index:20}
 .c{grid-template-columns:repeat(auto-fill,minmax(var(--larghezza-scheda),1fr))}
 @media (max-width:760px){.a{padding:12px}}
 """
-HTML = """<svg class="ic" width="18" height="18" stroke-width="2.2"></svg>
+HTML = """<svg class="ic" width="18" height="18" stroke-width="2.2"></svg><svg class="logo" width="100%"></svg><svg width="120"></svg>
 <span>{{ic "plus" 22 2.4}}</span><span>{{ic .Icona 26}}</span>"""
 tok = {"spazio": {"3": px(12), "4": px(16)}, "classi": {"pulsante": {"altezza": px(36)}}, "corpo": {"testo": px(17)},
-       "larghezza": {"scheda": px(240)}, "durata": {"normale": {"$type": "duration", "$value": "200ms"}},
+       "larghezza": {"scheda": px(240)}, "durata": {"normale": {"$type": "duration", "$value": "200ms"}, "foglio": {"$type": "duration", "$value": "350ms"}},
        "livello": {"barra": {"$type": "number", "$value": 20}}, "rottura": {"media": px(760)},
        "icona": {"piccola": px(16), "media": px(20), "piccola-tratto": px(2.25)}}
 with tempfile.TemporaryDirectory() as d:

@@ -71,7 +71,7 @@ MS = re.compile(r"(?<![\w.-])(\d*\.?\d+)(ms|s)\b")
 HEX = re.compile(r"#[0-9a-fA-F]{3,8}\b")
 FUNZ_COLORE = re.compile(r"(?:rgba?|hsla?)\([^)]*\)")
 MEDIA = re.compile(r"\((min|max)-width\s*:\s*(\d*\.?\d+)(px|em|rem)\s*\)")
-SVG_LARGO = re.compile(r"<svg\b[^>]*?\swidth=[\"']?(\d*\.?\d+)")
+SVG_LARGO = re.compile(r"<svg\b[^>]*?\swidth=[\"']?(\d*\.?\d+)(?:px)?(?![\w%.])")
 SVG_TRATTO = re.compile(r"\bstroke-width=[\"']?(\d*\.?\d+)")
 VAR = re.compile(r"var\(\s*(--[\w-]+)")
 IMPORTANTE = re.compile(r"!\s*important")
@@ -135,7 +135,8 @@ def _icone(righe, rel, trovate, icona, e_html):
     """Grandezze e spessori delle icone scritti nel markup (<svg width="16" stroke-width="2">) o passati a un aiuto del progetto."""
     for n, r in enumerate(righe, 1):
         if e_html:
-            for x in SVG_LARGO.findall(r): trovate.append(("icone", float(x), rel, n, r.strip()))
+            for x in SVG_LARGO.findall(r):
+                if float(x) <= 48: trovate.append(("icone", float(x), rel, n, r.strip()))  # più larga è un'illustrazione o un logo
             for x in SVG_TRATTO.findall(r): trovate.append(("tratti", float(x), rel, n, r.strip()))
         for m in (icona.finditer(r) if icona else ()):
             for cat, x in zip(("icone", "tratti"), m.groups()):
@@ -156,8 +157,8 @@ def _nomi_numero(var, trovate, con_nome):
         for nome in nomi:
             if nome in cattivi:
                 trovate.append(("nomi-numero", nome, rel, n, testo))
-                if cat and (rel, n, testo) not in tolti:
-                    tolti.add((rel, n, testo)); con_nome[cat] -= 1
+                if cat and (rel, n, testo, cat) not in tolti:
+                    tolti.add((rel, n, testo, cat)); con_nome[cat] -= 1
 
 
 def _swift(righe, rel, trovate, con_nome):
@@ -281,7 +282,8 @@ def tabella(percorso):
     if not isinstance(j, dict): raise ValueError("il file non è un oggetto di token")
     def num(x):
         m = re.fullmatch(r"\s*(-?\d*\.?\d+)\s*(px|rem|em|ms|s)?\s*", str(x.get("$value", ""))) if isinstance(x, dict) else None
-        return float(m.group(1)) * {"rem": 16, "em": 16, "ms": .001}.get(m.group(2), 1) if m else None
+        if not m: return None
+        return float(m.group(1)) / 1000 if m.group(2) == "ms" else float(m.group(1)) * {"rem": 16, "em": 16}.get(m.group(2), 1)  # ms come nel CSS: / 1000
     ogg = lambda x: x if isinstance(x, dict) else {}  # un token scritto a mano può avere liste o stringhe al posto dei gruppi
     T = defaultdict(set)
     def metti(cat, x):
@@ -458,6 +460,9 @@ def main():
         except (OSError, ValueError) as e: sys.exit(f"Conto di prima non leggibile: {e}")
         errori += [f"{c}: {R[c]['usi']} misure a mano, prima {P[c]['usi']}" for c in CATEGORIE
                    if isinstance(P.get(c), dict) and R[c]["usi"] > P[c].get("usi", 0)]
+        if isinstance(P.get("dimensioni"), dict) and "altezze" not in P:  # conto salvato prima che altezze e larghezze si separassero
+            d = R["altezze"]["usi"] + R["larghezze"]["usi"]
+            if d > P["dimensioni"].get("usi", 0): errori.append(f"altezze e larghezze: {d} misure a mano, prima {P['dimensioni']['usi']} dimensioni")
     if errori:
         print("Controllo non passato:\n- " + "\n- ".join(errori), file=sys.stderr)
         sys.exit(1)

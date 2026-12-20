@@ -876,7 +876,7 @@ vista.addEventListener("keydown",e=>{const m=e.target.closest(".ris .mi");if(!m)
    Unità: px se manca, "ms" per le durate, "" per un numero puro. */
 const MISURE=[
  ["u","griglia","unita",2,8,1,4],["gb","griglia","barra",0,320,10,200],["gm","griglia","margine",8,64,2,20],
- ["pa","pulsante","altezza",20,48,1,24],["pc","pulsante","corpo",11,20,1,13],["pr","pulsante","angolo",0,24,1,6],
+ ["pa","pulsante","altezza",20,48,1,24],["pc","pulsante","corpo",8,28,1,13],["pr","pulsante","angolo",0,24,1,6],
  ["ca","campo","altezza",22,48,1,28],["cr","campo","angolo",0,24,1,6],
  ["ra","riga","altezza",24,56,1,30],["rr","riga","angolo",0,28,1,6],
  ["ss","scheda","spazio",4,32,1,12],["sr","scheda","angolo",0,28,1,8],
@@ -918,9 +918,10 @@ function limita(o){const v={};if(!o||typeof o!=="object")return v;
 const conUnita=(n,un)=>n+(un??"px");
 /* le variabili CSS: [nome, valore, chiavi da cui dipende] (pannello.js scrive solo quelle che dipendono da un valore toccato) */
 function variabili(T){const v=[];
- MISURE.forEach(([k,g,m,,,,,un])=>v.push([`--${g}-${m}`,pillola(T,k)?"999px":conUnita(T[k],un),[k,ALTEZZA_DI[k]].filter(Boolean)]));
+ /* un angolo dipende dall'altezza solo se è una pillola; i pesi non dipendono da niente: il pannello non li riscrive */
+ MISURE.forEach(([k,g,m,,,,,un])=>v.push([`--${g}-${m}`,pillola(T,k)?"999px":conUnita(T[k],un),pillola(T,k)?[k,ALTEZZA_DI[k]]:[k]]));
  GRADINI.forEach(n=>v.push([`--spazio-${n}`,T.u*n+"px",["u"]]));
- scala(T).forEach(s=>v.push([`--corpo-${s.ruolo}`,s.corpo+"px",["cb","cq"]],[`--interlinea-${s.ruolo}`,s.interlinea+"px",["cb","cq","u"]],[`--peso-${s.ruolo}`,String(s.peso),["cb","cq"]]));
+ scala(T).forEach(s=>v.push([`--corpo-${s.ruolo}`,s.corpo+"px",["cb","cq"]],[`--interlinea-${s.ruolo}`,s.interlinea+"px",["cb","cq"]],[`--peso-${s.ruolo}`,String(s.peso),[]]));
  ICONE.forEach(([k,n])=>v.push([`--icona-${n}-tratto`,spessore(T,k)+"px",["it",k]]));
  return v}
 /* token DTCG: classi sotto classi.*, gli altri gruppi in cima; più i valori ricavati e i livelli */

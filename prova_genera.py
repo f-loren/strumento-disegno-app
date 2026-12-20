@@ -35,6 +35,24 @@ assert 'tela: "#f7f5f0"' in n and 'vecchio: "#000000"' in n and 'fontSize: "17px
 assert 'lineHeight: "24px"' in n and "name: Prova" in n and n.endswith("# Corpo del documento\n") and 'pulsante: "999px"' in n, n
 assert avvisi == ["colors.vecchio"], avvisi
 assert genera.design(n, genera.front_matter(J)) == n  # una seconda volta non cambia niente
+# commenti tenuti, rientro a 4 adeguato, mappe in una riga non toccate
+D4 = """---
+name: Quattro
+colors:
+    # palette di base
+    tela: "#000000"  # carta
+    vecchio: "#111111"
+
+    # fine palette
+typography: {testo: {fontSize: 16px}}
+---
+"""
+avvisi = []
+n = genera.design(D4, genera.front_matter(J), avvisi)
+assert '    tela: "#f7f5f0"  # carta' in n and "    # palette di base" in n and "    # fine palette" in n, n
+assert "typography: {testo: {fontSize: 16px}}" in n and not any(r.startswith("  ") and not r.startswith("    ") for r in n.split("\n")), n
+assert any("typography" in a for a in avvisi) and "colors.vecchio" in avvisi, avvisi
+assert genera.design(n, genera.front_matter(J)) == n
 with tempfile.TemporaryDirectory() as d:
     tok, out = os.path.join(d, "t.json"), os.path.join(d, "tema.css")
     open(tok, "w").write(__import__("json").dumps(J))

@@ -8,7 +8,7 @@
    Unità: px se manca, "ms" per le durate, "" per un numero puro. */
 const MISURE=[
  ["u","griglia","unita",2,8,1,4],["gb","griglia","barra",0,320,10,200],["gm","griglia","margine",8,64,2,20],
- ["pa","pulsante","altezza",20,48,1,24],["pc","pulsante","corpo",11,20,1,13],["pr","pulsante","angolo",0,24,1,6],
+ ["pa","pulsante","altezza",20,48,1,24],["pc","pulsante","corpo",8,28,1,13],["pr","pulsante","angolo",0,24,1,6],
  ["ca","campo","altezza",22,48,1,28],["cr","campo","angolo",0,24,1,6],
  ["ra","riga","altezza",24,56,1,30],["rr","riga","angolo",0,28,1,6],
  ["ss","scheda","spazio",4,32,1,12],["sr","scheda","angolo",0,28,1,8],
@@ -50,9 +50,10 @@ function limita(o){const v={};if(!o||typeof o!=="object")return v;
 const conUnita=(n,un)=>n+(un??"px");
 /* le variabili CSS: [nome, valore, chiavi da cui dipende] (pannello.js scrive solo quelle che dipendono da un valore toccato) */
 function variabili(T){const v=[];
- MISURE.forEach(([k,g,m,,,,,un])=>v.push([`--${g}-${m}`,pillola(T,k)?"999px":conUnita(T[k],un),[k,ALTEZZA_DI[k]].filter(Boolean)]));
+ /* un angolo dipende dall'altezza solo se è una pillola; i pesi non dipendono da niente: il pannello non li riscrive */
+ MISURE.forEach(([k,g,m,,,,,un])=>v.push([`--${g}-${m}`,pillola(T,k)?"999px":conUnita(T[k],un),pillola(T,k)?[k,ALTEZZA_DI[k]]:[k]]));
  GRADINI.forEach(n=>v.push([`--spazio-${n}`,T.u*n+"px",["u"]]));
- scala(T).forEach(s=>v.push([`--corpo-${s.ruolo}`,s.corpo+"px",["cb","cq"]],[`--interlinea-${s.ruolo}`,s.interlinea+"px",["cb","cq","u"]],[`--peso-${s.ruolo}`,String(s.peso),["cb","cq"]]));
+ scala(T).forEach(s=>v.push([`--corpo-${s.ruolo}`,s.corpo+"px",["cb","cq"]],[`--interlinea-${s.ruolo}`,s.interlinea+"px",["cb","cq"]],[`--peso-${s.ruolo}`,String(s.peso),[]]));
  ICONE.forEach(([k,n])=>v.push([`--icona-${n}-tratto`,spessore(T,k)+"px",["it",k]]));
  return v}
 /* token DTCG: classi sotto classi.*, gli altri gruppi in cima; più i valori ricavati e i livelli */
@@ -79,11 +80,12 @@ let importato=null;
 /* si parte dai valori che la pagina ha già: aprire il pannello non cambia il mockup */
 /* le variabili si leggono su :root (px, rem, em, ms o numero); i gradini --spazio-* della pagina si tengono finché non si tocca l'unità;
    un valore fuori dai limiti dei cursori si segnala, non si cambia in silenzio */
-let spazioPagina={},fuori=[];
-function dallaPagina(){const cs=getComputedStyle(radice),v={},num=n=>pxDi(cs.getPropertyValue(n));fuori=[];spazioPagina={};
+let fuori=[];
+/* i gradini col nome di prima (pagine e token fatti prima del 20/12): si tengono in pari con l'unità */
+const VECCHI={minimo:1,piccolo:2,medio:3,grande:5};
+function dallaPagina(){const cs=getComputedStyle(radice),v={},num=n=>pxDi(cs.getPropertyValue(n));fuori=[];
  MISURE.forEach(([k,g,m])=>{const n=num(`--${g}-${m}`);if(!Number.isFinite(n))return;v[k]=n;
   const[a,b]=LIMITI_MISURE[k];if(n>=999&&ALTEZZA_DI[k])v[k]=b;else if(n<a||n>b)fuori.push(`--${g}-${m} ${n}`)});
- GRADINI.forEach(g=>{const n=num("--spazio-"+g);if(Number.isFinite(n))spazioPagina[g]={$type:"dimension",$value:n+"px"}});
  if(v.u===undefined){const n=num("--spazio-1")||num("--spazio-minimo");if(n)v.u=n}
  const a=cs.getPropertyValue(accento).trim();return {...PARTENZA_MISURE,...limita(v),acc:esa.test(a)?a.toLowerCase():null}}
 /* il corpo del pulsante è un gradino della scala dei corpi, non un numero libero: il ruolo più vicino */
@@ -128,16 +130,26 @@ const $=q=>sh.querySelector(q),$$=q=>sh.querySelectorAll(q),stato=t=>$("#stato")
 
 function mostra(){$$("input[data-k]").forEach(i=>i.value=T[i.dataset.k]);$("#acc").value=T.acc||"#0a7aff";
  Object.keys(ALTEZZA_DI).forEach(k=>$(`[data-n="${k}"]`).textContent=pillola(T,k)?"Angolo: pillola":"Angolo")}
-function applica(){const toccati=new Set(Object.keys(scelti));
- variabili(T).forEach(([n,v,dip])=>{if(dip.some(k=>toccati.has(k)))radice.style.setProperty(n,v)});if(scelti.acc)radice.style.setProperty(accento,scelti.acc);
+function applica(){const toccati=new Set(Object.keys(scelti)),cs=getComputedStyle(radice);
+ variabili(T).forEach(([n,v,dip])=>{if(dip.some(k=>toccati.has(k)))radice.style.setProperty(n,v)});
+ if(toccati.has("u"))Object.entries(VECCHI).forEach(([g,x])=>{if(cs.getPropertyValue("--spazio-"+g).trim())radice.style.setProperty("--spazio-"+g,T.u*x+"px")});if(scelti.acc)radice.style.setProperty(accento,scelti.acc);
  mostra();try{localStorage.setItem(chiave,JSON.stringify(scelti))}catch(_){}}
-const cambia=v=>{const r=ruolo(T.pc);Object.assign(scelti,v);Object.assign(T,v);
- /* cambiata la scala, il pulsante resta nel suo ruolo (secondario resta secondario) */
- if("pc" in v||"cb" in v||"cq" in v)scelti.pc=T.pc=scala(T)["pc" in v?ruolo(T.pc):r].corpo;applica()};
+const cambia=v=>{const r=ruolo(T.pc),prima=T.pc;Object.assign(scelti,v);Object.assign(T,v);const c=scala(T).map(s=>s.corpo);
+ /* cambiata la scala, il pulsante resta nel suo ruolo (secondario resta secondario); mosso il corpo, va al gradino in quella direzione */
+ if("pc" in v)T.pc=v.pc>prima?c.find(x=>x>=v.pc)??c.at(-1):v.pc<prima?c.findLast(x=>x<=v.pc)??c[0]:c[ruolo(v.pc)];
+ else if("cb" in v||"cq" in v)T.pc=c[r];
+ if("pc" in v||"cb" in v||"cq" in v)scelti.pc=T.pc;applica()};
 /* i token: quelli aperti (con ciò che il pannello non regola, come colori e curve) più i valori di qui sopra */
-function token(){const t=tokenMisure(T),o=structuredClone(importato||{});
+function token(){const t=tokenMisure(T),o=structuredClone(importato||{}),cs=getComputedStyle(radice),toccati=new Set(Object.keys(scelti));
+ const dip=Object.fromEntries(variabili(T).map(([n,,d])=>[n,d]));
  o.$description??=`${document.title||"Pagina"}: valori regolati con pannello.js`;
- if(!("u" in scelti))t.spazio={...t.spazio,...spazioPagina};
+ /* valori ricavati e livelli: rifatti solo se si è toccato ciò da cui dipendono; se no restano quelli aperti o quelli della pagina */
+ ["spazio","corpo","interlinea","peso","livello","icona"].forEach(g=>Object.keys(t[g]).forEach(m=>{const n=`--${g}-${m}`;
+  if(g==="icona"&&!m.endsWith("-tratto")||(dip[n]||[]).some(k=>toccati.has(k)))return;
+  if(o[g]?.[m]){delete t[g][m];return}
+  const x=pxDi(cs.getPropertyValue(n));
+  if(Number.isFinite(x))t[g][m]=g==="peso"?{$type:"fontWeight",$value:x}:g==="livello"?{$type:"number",$value:x}:{$type:"dimension",$value:x+"px"}}));
+ if(toccati.has("u"))Object.entries(VECCHI).forEach(([g,x])=>{if(o.spazio?.[g])t.spazio[g]={$type:"dimension",$value:T.u*x+"px"}});
  Object.entries(t).forEach(([g,v])=>{if(g!=="classi")o[g]={...o[g],...v}});o.classi??={};
  Object.entries(t.classi).forEach(([c,v])=>o.classi[c]={...o.classi[c],...v});
  if(T.acc)o.colore={...o.colore,accento:{$type:"color",$value:T.acc}};return JSON.stringify(o,null,2)}

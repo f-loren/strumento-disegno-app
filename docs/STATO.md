@@ -1,5 +1,18 @@
 # Stato
 
+## Consegna 2026-12-20 (thread «Portare il sistema di misure da FrameClub tecnico», progetto Miglioramento Skills)
+- Stato: ramo claude/project-thread-2pkrv8, da unire insieme alla PR di direzione-visiva 2026-12-20 in f-loren/miglioramento-skill (issue 60).
+- Nasce da: issue f-loren/miglioramento-skill#60 (thread FrameClub «Costruire un sistema di misure riutilizzabile»)
+- Checklist:
+  - [x] `sorgenti/classi.js`: gradini ×1, 2, 3, 4, 5, 6, 8, 12 (`--spazio-<moltiplicatore>`), etichetta, segno, tocco, caratteri (base e rapporto → corpo, interlinea e peso per ruolo), icone (tratto → spessore per grandezza), larghezze, rotture, durate, livelli; angolo a metà altezza = pillola (999)
+  - [x] `pannello.js`: tutti i gruppi, a scomparsa; scrive solo i valori toccati e quelli che ne derivano; corpo del pulsante preso dalla scala (resta nel suo ruolo se la scala cambia); `--colore-accento` o `--accento`
+  - [x] `misura.py`: altezze e larghezze separate, icone (`<svg width>`, `stroke-width`, `--icona REGEX`), colonne, nomi che ripetono il numero, `--includi`, `--severo`, `--prima`; tabella dai token per ogni voce → `prova_misura.py`
+  - [x] `genera.py` (nuovo): CSS, Swift, front matter del DESIGN.md fuso voce per voce, `--controlla` → `prova_genera.py`
+  - [x] `campionario.html` (da `sorgenti/campionario-sorgente.html` + `esempi/tokens-web.json`): passa `misura.py --token esempi/tokens-web.json --severo`
+  - [x] prova in Chromium: pannello sul campionario (base, unità, tratto, pillola, token scaricati), pagina coi nomi di prima, 390 px senza scorrimento orizzontale, prova guidata senza errori
+- Decisioni nuove: nomi dei gradini = moltiplicatore dell'unità (`--spazio-4` = 16 con unità 4; in Swift `Tema.Spazio.s4`); la prova guidata regola solo griglia e classi.
+- Prossimo passo: unire; ripubblicare la prova guidata su claude.ai; pubblicare il campionario.
+
 ## Consegna 2026-12-12 (thread «Razionalizzare le skill visive», progetto Miglioramento Skills)
 - Stato: ramo claude/project-thread-ofkh8b, da unire insieme alla PR di direzione-visiva 2026-12-10 in f-loren/miglioramento-skill.
 - Checklist:

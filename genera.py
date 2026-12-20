@@ -141,18 +141,30 @@ def front_matter(j):
     return {c: v for c, v in out.items() if v}
 
 
+def _nota(r):
+    """Il commento in fondo a una riga YAML (fuori dalle virgolette), o ""."""
+    q = None
+    for i, c in enumerate(r):
+        if q: q = None if c == q else q
+        elif c in "\"'": q = c
+        elif c == "#" and i and r[i - 1] in " \t": return r[len(r[:i].rstrip()):]
+    return ""
+
+
 def blocchi(righe, rientro):
-    """Divide righe YAML in blocchi che cominciano con una chiave a quel rientro: [[chiave o None, righe]]."""
+    """Divide righe YAML in blocchi che cominciano con una chiave a quel rientro: [[chiave o None, righe]].
+    Righe vuote e commenti non più rientrati della chiave fanno blocco da sé (chiave None), così restano."""
     out = []
     for r in righe:
         m = re.match(" " * rientro + r"([^\s#][^:]*):", r)
+        sciolta = not r.strip() or r.lstrip().startswith("#") and len(r) - len(r.lstrip()) <= rientro
         if m: out.append([m.group(1).strip().strip('"\''), [r]])
-        elif out: out[-1][1].append(r)
-        else: out.append([None, [r]])
+        elif sciolta or not out: out.append([None, [r]])
+        else: out[-1][1].append(r)
     return out
 
 
-def fondi(vecchie, nuove, rientro, via, avvisi):
+def fondi(vecchie, nuove, rientro, passo, via, avvisi):
     """Fonde righe YAML chiave per chiave: le chiavi nuove sostituiscono quelle con lo stesso nome (e, se hanno figli,
     si fondono un livello più giù: fontFeature resta), quelle che mancano si aggiungono, le altre restano."""
     vb, nb = blocchi(vecchie, rientro), dict((k, r) for k, r in blocchi(nuove, rientro))
@@ -160,7 +172,8 @@ def fondi(vecchie, nuove, rientro, via, avvisi):
     for k, righe in vb:
         if k in nb:
             n = nb.pop(k)
-            out += n[:1] + fondi(righe[1:], n[1:], rientro + 2, via + [k], None) if len(n) > 1 and len(righe) > 1 else n
+            if len(n) > 1 and len(righe) > 1: out += n[:1] + fondi(righe[1:], n[1:], rientro + passo, passo, via + [k], None)
+            else: out += [n[0] + _nota(righe[0])] + n[1:] if len(n) == 1 else n
         else:
             if k is not None and avvisi is not None: avvisi.append(".".join(via + [k]))
             out += righe
@@ -170,14 +183,19 @@ def fondi(vecchie, nuove, rientro, via, avvisi):
 def design(testo, chiavi, avvisi=None):
     """Riscrive nel front matter le voci che vengono dai token; le altre voci e le altre chiavi (name, components…) restano.
     In avvisi le voci rimaste che i token non hanno: di solito valori rimasti indietro."""
+    avvisi = [] if avvisi is None else avvisi
     m = re.match(r"---\n(.*?)\n---\n?", testo, re.S)
     fm, resto = (m.group(1), testo[m.end():]) if m else ("", "\n" + testo)
-    tutto = blocchi(fm.split("\n") if fm else [], 0)
+    righe = fm.split("\n") if fm else []
+    # il rientro del file (2 o 4 spazi): le righe generate, scritte a 2, si adeguano
+    passo = next((len(r) - len(r.lstrip(" ")) for r in righe if r.startswith(" ") and r.strip() and not r.lstrip().startswith("#")), 2)
+    tutto = blocchi(righe, 0)
     for c, voci in chiavi.items():
-        nuove = [r for _, rr in voci for r in rr]
+        nuove = [re.sub(r"^( *)", lambda x: " " * (len(x.group(1)) // 2 * passo), r) for _, rr in voci for r in rr]
         b = next((b for b in tutto if b[0] == c), None)
-        if b: b[1] = b[1][:1] + fondi(b[1][1:], nuove, 2, [c], avvisi)
-        else: tutto.append([c, [f"{c}:"] + nuove])
+        if not b: tutto.append([c, [f"{c}:"] + nuove])
+        elif re.match(r"[^:]*:\s*[^\s#]", b[1][0]): avvisi.append(f"{c} (scritto in una riga: non toccato, riscrivilo a blocchi)")
+        else: b[1] = b[1][:1] + fondi(b[1][1:], nuove, passo, passo, [c], avvisi)
     return "---\n" + "\n".join(r for b in tutto for r in b[1]) + "\n---\n" + resto
 
 
