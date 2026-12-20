@@ -2,7 +2,7 @@
 
 Per disegnare il flusso e le misure di un'app o di un sito **prima** del codice. L'AI non disegna l'app: costruisce lo strumento, e l'app la disegni tu.
 
-Sei pezzi, tutti locali e senza dipendenze:
+Sette pezzi, tutti locali; solo il giro delle schermate vuole Playwright:
 
 | Pezzo | File | A che cosa serve |
 |---|---|---|
@@ -12,6 +12,7 @@ Sei pezzi, tutti locali e senza dipendenze:
 | Campionario | `campionario.html` | Una pagina che mostra tutto il sistema (distanze, caratteri, classi, icone, angoli, griglia, proporzioni, movimento, livelli) e si rifà mentre il pannello lo regola. Si copia nel progetto con `pannello.js` accanto e il `:root` del progetto al posto del suo. |
 | Generatore | `genera.py` | Dal `tokens.json` le variabili CSS su `:root`, l'enum `Tema` in Swift e il front matter del `DESIGN.md` (colors, typography, rounded, spacing), così i valori hanno una fonte sola; `--controlla` dice se un file non viene più dai token. |
 | Misuratore | `misura.py` | Conta nel codice (Swift, CSS e Python con Qt) le misure scritte a mano e mostra il disordine: spazi, angoli, altezze, larghezze, corpi, durate, colori, ombre, livelli, icone, colonne e punti di rottura, dove stanno, e quanto si riusano. Coi token dice che cosa sta fuori dal sistema, e fa da controllo che blocca. |
+| Giro delle schermate | `scatta.js` | Gira l'app viva (le rotte di un file o il giro dei link) nelle scene della verifica: 390 col tocco, 1440, scuro, movimento ridotto, zoom al 200%, e una copia coi dati del caso peggiore. Per ogni pagina uno scatto, in una cartella con la data, e i controlli che leggendo il codice non si vedono: scorrimento di lato, bersagli sotto il minimo, campi sotto 16 px, comandi senza nome, testi tagliati, font non caricati, errori di console e di rete, giro di Tab con l'anello, albero di accessibilità. Poi l'indirizzo che non esiste e la sessione scaduta, e un riepilogo per classe: stessa classe, stessa misura fra le schermate, confrontata coi token. |
 
 ## Usarlo
 
@@ -28,6 +29,15 @@ python3 strumento-disegno-app/genera.py docs/tokens.json --css web/tema.css --sw
 Opzioni del misuratore: `--unita 4` (unità della scala degli spazi), `--token tokens.json` (segna i valori fuori dal sistema: ogni voce che i token nominano), `--out rapporto.html`, `--json` (da solo non scrive l'HTML; porta versione e opzioni, e `--prima` avvisa se il conto salvato viene da altre), `--rem 17` (px di 1rem se la radice del progetto non è a 16; vale anche per `genera.py`), `--includi docs,mockup` (legge anche cartelle che di solito salta), `--icona 'ic \S+ (\d+)(?: ([\d.]+))?'` (le chiamate d'icona del progetto: gruppo 1 la grandezza, gruppo 2 lo spessore; le `<svg width>` e gli `stroke-width` nell'HTML li vede da solo). Come **controllo che blocca**: `--severo` (con `--token`) esce con 1 se un valore è fuori dai token o se un nome ripete il numero (`--f15: 15px` è un numero travestito, e non conta fra i valori con nome); zero, il filetto da 1, il mezzo gradino 2 negli spazi, `0.01ms` di «riduci movimento» e una rottura meno un soffio (`519.98px` per 520) passano sempre; con un gruppo `ombra` nei token ogni ombra scritta per esteso è fuori; i tratti dentro un'illustrazione, un `<svg>` largo più di 48, non sono tratti d'icona); nel `--json` ogni voce ha `a_mano`, le misure scritte a mano davvero (senza i valori sempre ammessi e, con `--token`, senza le rotture dei token, che in una `@media` non possono essere variabili), ed è `a_mano` che `--prima` confronta; `--prima conto.json` esce con 1 se una voce ha più misure a mano del conto salvato (`misura.py . --json > conto.json`), per i progetti che partono da lontano. Legge soltanto: non modifica il progetto. In un progetto Swift salta HTML, `docs/` e `mockup/`. Nei file Python che importano PyQt o PySide conta le chiamate con numeri scritti (`setFixedSize`, `setContentsMargins`, `setSpacing`, `setPixelSize`, `QFont`, `QColor`, `setDuration`, `setZValue`) e i fogli di stile nelle stringhe di `setStyleSheet` e nei file `.qss`; salta `venv/`. Controlli veloci: `python3 prova_misura.py` e `python3 prova_genera.py`.
 
 Il generatore riscrive nel `DESIGN.md` solo le voci che i token hanno (le altre restano, e le elenca: di solito sono valori rimasti indietro); un gruppo che non sa tradurre lo nomina in un commento. Nomi: `classi.pulsante.altezza` → `--pulsante-altezza` e `Tema.Pulsante.altezza`; `spazio.4` → `--spazio-4` e `Tema.Spazio.s4`; durate in Swift in secondi.
+
+Il giro delle schermate, con l'app che gira in locale (serve `require('playwright')`):
+
+```sh
+node strumento-disegno-app/scatta.js http://127.0.0.1:8080 --token docs/tokens.json        # giro dei link da /
+node strumento-disegno-app/scatta.js http://127.0.0.1:8080 --rotte rotte.txt --entra '/prova/entra?u=prova'
+```
+
+Scrive `scatti/<data-ora>/`: una cartella per scena con gli scatti, `aria/` (albero di accessibilità a 1440), `controlli.json` e `riepilogo.md`, che finisce con ciò che il giro non prova. Opzioni: `--rotte file` (una per riga, `/percorso` o `nome /percorso`; con `--giro` fanno da partenza), `--giro` (segue i link interni, salta esci, elimina e i file; `--salta REGEX` per cambiarlo, `--max 100`), `--entra /percorso` (pagina da aprire per entrare, in ogni scena) o `--stato stato.json` (cookie e memoria salvati da Playwright), `--scene 390,1440` (di serie tutte: `390`, `1440`, `390-scuro`, `390-ridotto`, `1440-grande`), `--dati nome=http://…` (una scena `390-nome` su un'altra copia dell'app, coi dati del caso peggiore), `--token` (misure delle classi e tocco minimo), `--out`. Il giro apre ogni link che trova: va fatto su un server di prova, non su quello vero. Controllo veloce: `python3 prova_scatta.py`.
 
 Per aggiornare una copia già scaricata: `git -C strumento-disegno-app pull`.
 
