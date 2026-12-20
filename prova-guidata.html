@@ -900,7 +900,7 @@ const NOMI_MISURE={unita:"Unità di spazio",barra:"Barra laterale",margine:"Marg
  scheda:"Scheda minima",modulo:"Modulo",pagina:"Pagina",ampia:"Ampia",stretta:"Stretta",rapida:"Rapida",normale:"Normale",foglio:"Foglio",minimo:"Minimo"};
 const PARTENZA_MISURE=Object.fromEntries(MISURE.map(m=>[m[0],m[6]]));
 const LIMITI_MISURE=Object.fromEntries(MISURE.map(m=>[m[0],[m[3],m[4],m[5]]]));
-/* regole per ricavare il resto (direzione-visiva, references/classi-e-griglia.md): gradini = unità × questi; corpi = base × rapporto^n,
+/* regole per ricavare il resto (design, references/misure.md): gradini = unità × questi; corpi = base × rapporto^n,
    interlinea arrotondata all'unità; spessore dell'icona = tratto × 24 / grandezza, così il segno visibile resta uguale */
 const GRADINI=[1,2,3,4,5,6,8,12],gradini=u=>GRADINI.map(n=>u*n);
 const RUOLI=[["didascalia",-2,400,1.35],["secondario",-1,400,1.35],["testo",0,400,1.35],["titolo-3",1,500,1.25],["titolo-2",2,500,1.25],["titolo-1",4,500,1.25],["cifra",6,500,1.15]];

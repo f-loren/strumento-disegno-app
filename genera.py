@@ -2,13 +2,15 @@
 """Generatore: dal tokens.json (DTCG) del sistema di misure escono le variabili CSS, l'enum Swift e il front matter
 del DESIGN.md, così la fonte dei valori è una sola.
 
-Uso:  python3 genera.py tokens.json [--css tema.css] [--swift Tema.swift] [--design DESIGN.md] [--controlla]
+Uso:  python3 genera.py tokens.json [--css tema.css] [--swift Tema.swift] [--design DESIGN.md] [--controlla] [--rem 16]
 Senza file d'uscita scrive il CSS sullo standard output. --design riscrive nel front matter solo colors, typography,
 rounded e spacing, voce per voce, e lascia il resto. --controlla non scrive: esce con 1 se un file non è quello che verrebbe dai token.
 Nomi: classi.pulsante.altezza → --pulsante-altezza e Tema.Pulsante.altezza; spazio.4 → --spazio-4 e Tema.Spazio.s4.
 Nessuna dipendenza.
 """
 import argparse, json, re, sys
+
+REM = 16  # px di 1rem, cioè la font-size di :root (--rem): conta per i valori in rem portati in Swift
 
 
 def foglie(j, via=()):
@@ -80,7 +82,7 @@ def swift_nome(p0, resto):
 def numero(v):
     m = re.fullmatch(r"\s*(-?\d*\.?\d+)\s*(px|rem|em|ms|s)?\s*", misura(v))
     if not m: return None
-    n = float(m.group(1)) * {"rem": 16, "em": 16}.get(m.group(2), 1)
+    n = float(m.group(1)) * {"rem": REM, "em": REM}.get(m.group(2), 1)
     return n / 1000 if m.group(2) == "ms" else n, m.group(2)
 
 
@@ -204,7 +206,11 @@ def main():
     a.add_argument("token")
     a.add_argument("--css"); a.add_argument("--swift"); a.add_argument("--design")
     a.add_argument("--controlla", action="store_true", help="non scrive: esce con 1 se un file non viene dai token")
+    a.add_argument("--rem", type=float, default=16, help="px di 1rem, la font-size di :root (predefinito 16)")
     x = a.parse_args()
+    global REM
+    REM = x.rem
+    if x.swift: print(f"1rem = {REM:g}px", file=sys.stderr)
     try:
         with open(x.token, encoding="utf-8") as f: j = json.load(f)
         if not isinstance(j, dict): raise ValueError("il file non è un oggetto di token")

@@ -1,5 +1,5 @@
 {
-  "$description": "Valori di partenza per il web (sistema di misure, direzione-visiva references/classi-e-griglia.md). Colori e carattere neutri: ogni progetto mette i suoi.",
+  "$description": "Valori di partenza per il web (sistema di misure, design references/misure.md). Colori e carattere neutri: ogni progetto mette i suoi.",
   "colore": {
     "tela": {
       "$type": "color",

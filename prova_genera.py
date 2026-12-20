@@ -60,4 +60,5 @@ with tempfile.TemporaryDirectory() as d:
     assert corri().returncode == 0 and corri("--controlla").returncode == 0
     open(out, "a").write("/* a mano */")
     assert corri("--controlla").returncode == 1
+genera.REM = 17; assert genera.numero("1rem")[0] == 17; genera.REM = 16  # --rem: radice del progetto, non sempre 16
 print("ok")
