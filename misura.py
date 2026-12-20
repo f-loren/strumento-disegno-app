@@ -480,7 +480,7 @@ def main():
     R = riassunto(trovate, con_nome, x.unita, T)
     R["!important"] = con_nome.get("!important", 0)
     R_nomi = con_nome.get("swift", 0)
-    strumento = {"versione": VERSIONE, "opzioni": {"unita": x.unita, "rem": REM, "icona": x.icona, "includi": x.includi}}
+    strumento = {"versione": VERSIONE, "opzioni": {"unita": x.unita, "rem": REM, "icona": x.icona, "includi": x.includi, "token": bool(x.token)}}
     if x.out or not x.json:
         out = x.out or f"misure-{re.sub(r'[^A-Za-z0-9_-]+', '-', nome)}.html"
         with open(out, "w", encoding="utf-8") as f:

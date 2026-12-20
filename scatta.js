@@ -13,10 +13,11 @@ const SCENE = {
   '390-ridotto': { w: 390, h: 844, tocco: true, ridotto: true },
   '1440-grande': { w: 720, h: 450, dsf: 2 }, // zoom al 200%: stesso schermo, metà dei px CSS
 };
-const SALTA = /\/(esci|logout|signout|exit|elimina|cancella|delete|remove)(\/|$|\?)|\.(pdf|zip|ics|png|jpe?g|gif|webp|svg|woff2?|css|js|json|xlsx?|csv|txt)(\?|$)/i;
+// link che cambiano lo stato (uscire, cancellare) o che non sono pagine: il giro non li apre, nemmeno nella query
+const SALTA = /(^|[/?&=_.-])((log|sign)[-_]?(out|off)|esci|exit|disconnett?i|elimina|cancella|rimuovi|svuota|archivia|delete|remove|destroy)([/?&=#_.-]|$)|\.(pdf|zip|ics|png|jpe?g|gif|webp|svg|woff2?|css|js|json|xlsx?|csv|txt)([?#]|$)/i;
 
 function argomenti(argv) {
-  const a = { base: null, rotte: null, giro: false, entra: null, stato: null, scene: Object.keys(SCENE), dati: [], token: null, salta: SALTA, max: 100, out: null };
+  const a = { base: null, rotte: null, giro: false, entra: null, stato: null, scene: Object.keys(SCENE), dati: [], token: null, rem: 16, salta: SALTA, max: 100, out: null };
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i], v = () => { if (i + 1 >= argv.length) throw new Error(k + ' vuole un valore'); return argv[++i]; };
     if (k === '--rotte') a.rotte = v();
@@ -26,6 +27,7 @@ function argomenti(argv) {
     else if (k === '--scene') a.scene = v().split(',');
     else if (k === '--dati') { const [n, u] = v().split(/=(.*)/); a.dati.push({ n, u }); }
     else if (k === '--token') a.token = v();
+    else if (k === '--rem') a.rem = +v();
     else if (k === '--salta') a.salta = new RegExp(v(), 'i');
     else if (k === '--max') a.max = +v();
     else if (k === '--out') a.out = v();
@@ -43,16 +45,21 @@ function leggiRotte(file) {
   return fs.readFileSync(file, 'utf8').split('\n').map(r => r.replace(/#.*/, '').trim()).filter(Boolean)
     .map(r => { const p = r.split(/\s+/); return p.length > 1 ? [p[0], p[1]] : [nomeDi(p[0]), p[0]]; });
 }
+// due percorsi con lo stesso nome (/ e /home, /x e /x/) si sovrascriverebbero: il secondo prende -2
+function nomiUnici(rotte) {
+  const visti = new Set();
+  return rotte.map(([n, u]) => { let m = n, i = 2; while (visti.has(m.toLowerCase())) m = `${n}-${i++}`; visti.add(m.toLowerCase()); return [m, u]; });
+}
 const nomeDi = u => (u.replace(/^\/|\/$|\.html?$/g, '').replace(/[^\w-]+/g, '_') || 'home').slice(0, 60);
 
 // Misure della tabella delle classi dai token (DTCG); i riferimenti «{corpo.testo}» si risolvono.
-function misureToken(file) {
+function misureToken(file, rem = 16) {
   const J = JSON.parse(fs.readFileSync(file, 'utf8'));
   const val = (p, n = 0) => {
     let o = J; for (const k of p.split('.')) o = o && o[k];
     const v = o && o.$value; if (v == null) return null;
     const rif = /^\{(.+)\}$/.exec(v); if (rif && n < 5) return val(rif[1], n + 1);
-    return parseFloat(v);
+    return /r?em$/.test(String(v).trim()) ? parseFloat(v) * rem : parseFloat(v);
   };
   const t = {};
   for (const c of ['pulsante', 'campo']) t[c] = { altezza: val(`classi.${c}.altezza`), dito: val(`classi.${c}.altezza-dito`), angolo: val(`classi.${c}.angolo`), corpo: val(`classi.${c}.corpo`) };
@@ -110,20 +117,21 @@ async function paginaErrore(p, url) {
 }
 
 async function giro(ctx, a, partenze) {
-  const p = await ctx.newPage(), visti = new Set(), coda = partenze.map(r => r[1]), rotte = [];
+  const p = await ctx.newPage(), visti = new Set(), coda = partenze.map(r => [r[1], null]), rotte = [], rotti = [];
   while (coda.length && rotte.length < a.max) {
-    const u = coda.shift().split('#')[0]; if (visti.has(u)) continue; visti.add(u);
-    try { const r = await p.goto(a.base + u, { waitUntil: 'load', timeout: 15000 }); if (!r || r.status() >= 400) continue; } catch { continue; }
+    const [grezzo, da] = coda.shift(), u = grezzo.split('#')[0]; if (visti.has(u)) continue; visti.add(u);
+    try { const r = await p.goto(a.base + u, { waitUntil: 'load', timeout: 15000 }); if (!r || r.status() >= 400) { rotti.push({ url: u, st: r ? r.status() : 0, da }); continue; } }
+    catch (e) { rotti.push({ url: u, st: 'errore ' + e.message.slice(0, 60), da }); continue; }
     rotte.push([nomeDi(u), u]);
     const link = await p.$$eval('a[href]', as => as.map(x => x.href)).catch(() => []);
     for (const h of link) {
       if (!h.startsWith(a.base + '/')) continue;
       const rel = h.slice(a.base.length).split('#')[0];
-      if (!a.salta.test(rel) && !visti.has(rel)) coda.push(rel);
+      if (!a.salta.test(rel) && !visti.has(rel)) coda.push([rel, u]);
     }
   }
   await p.close();
-  return rotte;
+  return { rotte, rotti };
 }
 
 async function contesto(b, a, sc, base) {
@@ -135,17 +143,18 @@ async function contesto(b, a, sc, base) {
 
 async function main() {
   const a = argomenti(process.argv.slice(2));
-  const tok = a.token ? misureToken(a.token) : null;
+  const tok = a.token ? misureToken(a.token, a.rem) : null;
   const ora = new Date(), data = ora.toISOString().slice(0, 16).replace('T', '-').replace(':', '');
   const out = a.out || path.join('scatti', data);
   const scene = a.scene.map(n => ({ n, base: a.base, ...SCENE[n] })).concat(a.dati.map(d => ({ n: '390-' + d.n, base: d.u.replace(/\/$/, ''), ...SCENE['390'] })));
   const b = await chromium.launch();
   try {
     const partenze = a.rotte ? leggiRotte(a.rotte) : [['home', '/']];
-    let rotte = partenze;
-    if (a.giro) { const ctx = await contesto(b, a, SCENE['390'], a.base); rotte = await giro(ctx, a, partenze); await ctx.close(); }
+    let rotte = partenze, rotti = [];
+    if (a.giro) { const ctx = await contesto(b, a, SCENE['390'], a.base); ({ rotte, rotti } = await giro(ctx, a, partenze)); await ctx.close(); }
+    rotte = nomiUnici(rotte);
     if (!rotte.length) throw new Error('nessuna pagina raggiunta: indirizzo giusto? serve --entra o --stato?');
-    const ris = { data: ora.toISOString(), base: a.base, rotte, scene: {}, errori: [] };
+    const ris = { data: ora.toISOString(), base: a.base, rotte, linkRotti: rotti, scene: {}, errori: [] };
     for (const sc of scene) {
       const ctx = await contesto(b, a, sc, sc.base), p = await ctx.newPage(), dir = path.join(out, sc.n);
       fs.mkdirSync(dir, { recursive: true });
@@ -164,13 +173,13 @@ async function main() {
         await p.waitForTimeout(100);
         const c = await p.evaluate(controlli, { tocco: !!sc.tocco, minimo: tok ? tok.tocco : 44, W: sc.w }).catch(e => ({ err: e.message }));
         Object.assign(c, { url, st, errori: [...errs] });
+        await p.screenshot({ path: path.join(dir, nome + '.png'), fullPage: true }).catch(() => {});
         if (sc.n === '1440') {
           fs.mkdirSync(path.join(out, 'aria'), { recursive: true });
           fs.writeFileSync(path.join(out, 'aria', nome + '.yml'), await p.locator('body').ariaSnapshot().catch(e => '# ' + e.message));
           c.tab = await giroTab(p);
         }
         pagine[nome] = c;
-        await p.screenshot({ path: path.join(dir, nome + '.png'), fullPage: true }).catch(() => {});
       }
       ris.errori.push({ scena: sc.n, ...(await paginaErrore(p, sc.base + '/scatta-pagina-che-non-esiste')), caso: 'indirizzo che non esiste' });
       await p.screenshot({ path: path.join(dir, '_errore-404.png'), fullPage: true }).catch(() => {});
@@ -181,7 +190,7 @@ async function main() {
       const interna = rotte.find(r => r[1] !== '/') || rotte[0];
       const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }), p = await ctx.newPage();
       ris.errori.push({ scena: '390', ...(await paginaErrore(p, a.base + interna[1])), caso: 'sessione scaduta' });
-      await p.screenshot({ path: path.join(out, '390', '_errore-sessione.png'), fullPage: true }).catch(() => {});
+      await p.screenshot({ path: path.join(out, '_errore-sessione.png'), fullPage: true }).catch(() => {});
       await ctx.close();
     }
     fs.writeFileSync(path.join(out, 'controlli.json'), JSON.stringify(ris, null, 1));
@@ -207,7 +216,7 @@ async function giroTab(p) {
 
 function riepilogo(ris, tok) {
   const r = [`# Giro delle schermate, ${ris.data.slice(0, 16).replace('T', ' ')}`, '', `App: ${ris.base} · ${ris.rotte.length} pagine · scene: ${Object.keys(ris.scene).join(', ')}`, ''];
-  const voci = [['scorreDiLato', 'scorre di lato'], ['senzaNome', 'comandi senza nome'], ['piccoli', 'bersagli sotto il minimo'], ['campiSotto16', 'campi sotto 16 px (il telefono ingrandisce)'],
+  const voci = [['scorreDiLato', 'scorre di lato'], ['senzaNome', 'comandi senza nome'], ['piccoli', 'bersagli sotto il minimo (un filtro da 36 con l\'area allargata è ammesso: guardalo)'], ['campiSotto16', 'campi sotto 16 px (il telefono ingrandisce)'],
     ['tagliati', 'testi tagliati'], ['immaginiRotte', 'immagini rotte'], ['fontNonCaricati', 'font dichiarati e non caricati'], ['errori', 'errori di console e di rete']];
   r.push('## Difetti per scena', '');
   for (const [sn, pagine] of Object.entries(ris.scene)) {
@@ -225,6 +234,7 @@ function riepilogo(ris, tok) {
     }
     r.push(`### ${sn}`, '', ...(righe.length ? righe : ['- niente da segnalare']), '');
   }
+  if (ris.linkRotti.length) r.push('## Link rotti trovati nel giro', '', ...ris.linkRotti.map(l => `- ${l.url}: stato ${l.st}${l.da ? `, linkato da ${l.da}` : ''}`), '');
   r.push('## Stati d\'errore', '');
   for (const e of ris.errori) r.push(`- ${e.scena}, ${e.caso} (${e.url.replace(ris.base, '')}): stato ${e.st}, ${e.ritorno ? 'con un ritorno' : '**senza ritorno: testo grezzo del server?**'}`);
   r.push('', '## Stessa classe, stessa misura', '', 'Altezza, angolo e corpo misurati fra tutte le pagine di una scena; più di una riga per classe è un difetto, salvo una differenza scritta nel DESIGN.md.' + (tok ? ' «fuori» = diverso dai token.' : ' Senza `--token` non si confronta con la tabella.'), '');
@@ -255,4 +265,4 @@ function fuori(m, t, dito) {
 }
 
 if (require.main === module) main().catch(e => { console.error('scatta.js:', e.message); process.exit(1); });
-module.exports = { argomenti, leggiRotte, misureToken, fuori, nomeDi };
+module.exports = { argomenti, leggiRotte, misureToken, fuori, nomeDi, nomiUnici, SALTA };
