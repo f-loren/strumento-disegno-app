@@ -1,5 +1,14 @@
 # Stato
 
+## Consegna 2026-12-20 (thread «Completare la issue 64 sulle skill», progetto Miglioramento Skills)
+- Stato: ramo claude/project-thread-ybwv9q, da unire insieme alla PR di design 2026-12-20b in f-loren/miglioramento-skill (issue 64).
+- Checklist:
+  - [x] `misura.py` e `genera.py`: `--rem`; `--json` senza HTML, con versione e opzioni (anche `token`), avviso in `--prima`; rimandi alla skill design
+  - [x] altezza col dito: `classi.<classe>.altezza-dito`, `@media (pointer: coarse)` da genera.py; il pannello col dito legge l'altezza fuori da `@media`
+  - [x] `scatta.js` (nuovo): giro delle schermate vive nelle scene della verifica, scatti con la data, controlli, link rotti, stati d'errore, riepilogo per classe → `prova_scatta.py`
+  - [x] revisione in contesto pulito: 9 rilievi, tutti corretti e coperti da test o provati in Chromium; secondo giro non fatto
+- Prossimo passo: unire; provare `scatta.js` su FrameClub dal suo progetto.
+
 ## Consegna 2026-12-20 (thread «Portare il sistema di misure da FrameClub tecnico», progetto Miglioramento Skills)
 - Stato: ramo claude/project-thread-2pkrv8, da unire insieme alla PR di direzione-visiva 2026-12-20 in f-loren/miglioramento-skill (issue 60).
 - Nasce da: issue f-loren/miglioramento-skill#60 (thread FrameClub «Costruire un sistema di misure riutilizzabile»)
