@@ -91,6 +91,21 @@ with tempfile.TemporaryDirectory() as d:
     open(os.path.join(d, "web", "altro.css"), "w").write(".z{margin:5px}")
     esito = corri("--prima", conto)
     assert esito.returncode == 1 and "spazi" in esito.stderr, esito.stderr
+# con --json e senza --out nessun HTML; il JSON porta versione e opzioni; --prima avvisa se il conto viene da altre
+with tempfile.TemporaryDirectory() as d:
+    open(os.path.join(d, "a.css"), "w").write(".a{margin:5px}")
+    e = subprocess.run([sys.executable, os.path.abspath(misura.__file__), d, "--json"], capture_output=True, text=True, cwd=d)
+    assert e.returncode == 0 and not [f for f in os.listdir(d) if f.endswith(".html")], os.listdir(d)
+    J = json.loads(e.stdout); assert J["strumento"]["versione"] == misura.VERSIONE and J["strumento"]["opzioni"]["rem"] == 16, J["strumento"]
+    conto = os.path.join(d, "conto.json"); open(conto, "w").write(e.stdout)
+    e = subprocess.run([sys.executable, misura.__file__, d, "--json", "--prima", conto, "--rem", "17"], capture_output=True, text=True, cwd=d)
+    assert e.returncode == 0 and "Attenzione" in e.stderr and "1rem = 17px" in e.stderr, e.stderr
+# --rem: 1rem nei token vale la radice del progetto, non sempre 16
+with tempfile.TemporaryDirectory() as d:
+    tf = os.path.join(d, "t.json"); json.dump({"spazio": {"4": {"$type": "dimension", "$value": "1rem"}}}, open(tf, "w"))
+    misura.REM = 17
+    try: assert 17 in misura.tabella(tf)["spazi"], misura.tabella(tf)
+    finally: misura.REM = 16
 # con il gruppo ombra nei token, un'ombra scritta per esteso è fuori; var(--ombra-bassa) no
 with tempfile.TemporaryDirectory() as d:
     open(os.path.join(d, "a.css"), "w").write(".a{box-shadow:0 1px 2px #0002}.b{box-shadow:var(--ombra-bassa)}")

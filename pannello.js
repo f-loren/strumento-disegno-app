@@ -16,6 +16,7 @@ const MISURE=[
  ["t","miniatura","larghezza",90,240,10,150],["mr","miniatura","angolo",0,24,1,6],
  /* da qui in giù solo pannello.js e il campionario: la prova guidata ha i suoi comandi per icone e movimento */
  ["ea","etichetta","altezza",20,40,1,28],["er","etichetta","angolo",0,20,1,14],["sa","segno","angolo",0,12,1,4],["tm","tocco","minimo",24,56,1,44],
+ ["pd","pulsante","altezza-dito",32,56,1,44],["cd","campo","altezza-dito",36,56,1,44],["ed","etichetta","altezza-dito",24,48,1,36],
  ["cb","carattere","base",12,22,1,17],["cq","carattere","rapporto",1.05,1.333,.001,1.125,""],
  ["it","icona","tratto",1,2.5,.25,1.5],["ip","icona","piccola",12,20,1,16],["im","icona","media",16,24,1,20],["ig","icona","grande",20,32,1,24],
  ["lp","larghezza","pannello",240,420,10,320],["ls","larghezza","scheda",160,360,10,240],["lm","larghezza","modulo",400,720,10,560],
@@ -29,10 +30,10 @@ const GRUPPI={griglia:["Griglia",1,0],pulsante:["Pulsante",1,1],campo:["Campo",1
 const NOMI_CLASSI=Object.fromEntries(Object.entries(GRUPPI).map(([g,[n]])=>[g,n]));
 const NOMI_MISURE={unita:"Unità di spazio",barra:"Barra laterale",margine:"Margine",altezza:"Altezza",corpo:"Corpo",angolo:"Angolo",spazio:"Spazio interno",
  larghezza:"Larghezza",base:"Corpo base",rapporto:"Rapporto",tratto:"Tratto visibile",piccola:"Piccola",media:"Media",grande:"Grande",pannello:"Pannello",
- scheda:"Scheda minima",modulo:"Modulo",pagina:"Pagina",ampia:"Ampia",stretta:"Stretta",rapida:"Rapida",normale:"Normale",foglio:"Foglio",minimo:"Minimo"};
+ scheda:"Scheda minima",modulo:"Modulo",pagina:"Pagina",ampia:"Ampia",stretta:"Stretta",rapida:"Rapida",normale:"Normale",foglio:"Foglio",minimo:"Minimo","altezza-dito":"Altezza col dito"};
 const PARTENZA_MISURE=Object.fromEntries(MISURE.map(m=>[m[0],m[6]]));
 const LIMITI_MISURE=Object.fromEntries(MISURE.map(m=>[m[0],[m[3],m[4],m[5]]]));
-/* regole per ricavare il resto (direzione-visiva, references/classi-e-griglia.md): gradini = unità × questi; corpi = base × rapporto^n,
+/* regole per ricavare il resto (design, references/misure.md): gradini = unità × questi; corpi = base × rapporto^n,
    interlinea arrotondata all'unità; spessore dell'icona = tratto × 24 / grandezza, così il segno visibile resta uguale */
 const GRADINI=[1,2,3,4,5,6,8,12],gradini=u=>GRADINI.map(n=>u*n);
 const RUOLI=[["didascalia",-2,400,1.35],["secondario",-1,400,1.35],["testo",0,400,1.35],["titolo-3",1,500,1.25],["titolo-2",2,500,1.25],["titolo-1",4,500,1.25],["cifra",6,500,1.15]];
@@ -83,7 +84,11 @@ let importato=null;
 let fuori=[];
 /* i gradini col nome di prima (pagine e token fatti prima del 20/12): si tengono in pari con l'unità */
 const VECCHI={minimo:1,piccolo:2,medio:3,grande:5};
-function dallaPagina(){const cs=getComputedStyle(radice),v={},num=n=>pxDi(cs.getPropertyValue(n));fuori=[];
+/* col dito @media (pointer: coarse) mette l'altezza col dito al posto di --<classe>-altezza: quella vera sta nelle regole :root fuori da @media */
+const coarse=matchMedia("(pointer: coarse)").matches,ALTE=new Set(MISURE.filter(m=>m[2]==="altezza-dito").map(m=>`--${m[1]}-altezza`));
+function fuoriMedia(n){let v="";for(const f of document.styleSheets){let r;try{r=f.cssRules}catch(_){continue}
+ for(const x of r)if(x.selectorText===":root"&&x.style.getPropertyValue(n).trim())v=x.style.getPropertyValue(n)}return v}
+function dallaPagina(){const cs=getComputedStyle(radice),v={},num=n=>pxDi(coarse&&ALTE.has(n)&&fuoriMedia(n)||cs.getPropertyValue(n));fuori=[];
  MISURE.forEach(([k,g,m])=>{const n=num(`--${g}-${m}`);if(!Number.isFinite(n))return;v[k]=n;
   const[a,b]=LIMITI_MISURE[k];if(n>=999&&ALTEZZA_DI[k])v[k]=b;else if(n<a||n>b)fuori.push(`--${g}-${m} ${n}`)});
  if(v.u===undefined){const n=num("--spazio-1")||num("--spazio-minimo");if(n)v.u=n}
@@ -131,7 +136,8 @@ const $=q=>sh.querySelector(q),$$=q=>sh.querySelectorAll(q),stato=t=>$("#stato")
 function mostra(){$$("input[data-k]").forEach(i=>i.value=T[i.dataset.k]);$("#acc").value=T.acc||"#0a7aff";
  Object.keys(ALTEZZA_DI).forEach(k=>$(`[data-n="${k}"]`).textContent=pillola(T,k)?"Angolo: pillola":"Angolo")}
 function applica(){const toccati=new Set(Object.keys(scelti)),cs=getComputedStyle(radice);
- variabili(T).forEach(([n,v,dip])=>{if(dip.some(k=>toccati.has(k)))radice.style.setProperty(n,v)});
+ /* col dito l'altezza resta quella col dito, come fa @media (pointer: coarse) nel CSS generato: lo stile in linea la coprirebbe */
+ variabili(T).forEach(([n,v,dip])=>{if(dip.some(k=>toccati.has(k)))radice.style.setProperty(n,coarse&&ALTE.has(n)?`var(${n}-dito, ${v})`:v)});
  if(toccati.has("u"))Object.entries(VECCHI).forEach(([g,x])=>{if(cs.getPropertyValue("--spazio-"+g).trim())radice.style.setProperty("--spazio-"+g,T.u*x+"px")});if(scelti.acc)radice.style.setProperty(accento,scelti.acc);
  mostra();try{localStorage.setItem(chiave,JSON.stringify(scelti))}catch(_){}}
 const cambia=v=>{const r=ruolo(T.pc),prima=T.pc;Object.assign(scelti,v);Object.assign(T,v);const c=scala(T).map(s=>s.corpo);

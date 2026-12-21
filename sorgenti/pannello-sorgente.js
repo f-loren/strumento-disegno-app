@@ -13,7 +13,11 @@ let importato=null;
 let fuori=[];
 /* i gradini col nome di prima (pagine e token fatti prima del 20/12): si tengono in pari con l'unità */
 const VECCHI={minimo:1,piccolo:2,medio:3,grande:5};
-function dallaPagina(){const cs=getComputedStyle(radice),v={},num=n=>pxDi(cs.getPropertyValue(n));fuori=[];
+/* col dito @media (pointer: coarse) mette l'altezza col dito al posto di --<classe>-altezza: quella vera sta nelle regole :root fuori da @media */
+const coarse=matchMedia("(pointer: coarse)").matches,ALTE=new Set(MISURE.filter(m=>m[2]==="altezza-dito").map(m=>`--${m[1]}-altezza`));
+function fuoriMedia(n){let v="";for(const f of document.styleSheets){let r;try{r=f.cssRules}catch(_){continue}
+ for(const x of r)if(x.selectorText===":root"&&x.style.getPropertyValue(n).trim())v=x.style.getPropertyValue(n)}return v}
+function dallaPagina(){const cs=getComputedStyle(radice),v={},num=n=>pxDi(coarse&&ALTE.has(n)&&fuoriMedia(n)||cs.getPropertyValue(n));fuori=[];
  MISURE.forEach(([k,g,m])=>{const n=num(`--${g}-${m}`);if(!Number.isFinite(n))return;v[k]=n;
   const[a,b]=LIMITI_MISURE[k];if(n>=999&&ALTEZZA_DI[k])v[k]=b;else if(n<a||n>b)fuori.push(`--${g}-${m} ${n}`)});
  if(v.u===undefined){const n=num("--spazio-1")||num("--spazio-minimo");if(n)v.u=n}
@@ -61,7 +65,8 @@ const $=q=>sh.querySelector(q),$$=q=>sh.querySelectorAll(q),stato=t=>$("#stato")
 function mostra(){$$("input[data-k]").forEach(i=>i.value=T[i.dataset.k]);$("#acc").value=T.acc||"#0a7aff";
  Object.keys(ALTEZZA_DI).forEach(k=>$(`[data-n="${k}"]`).textContent=pillola(T,k)?"Angolo: pillola":"Angolo")}
 function applica(){const toccati=new Set(Object.keys(scelti)),cs=getComputedStyle(radice);
- variabili(T).forEach(([n,v,dip])=>{if(dip.some(k=>toccati.has(k)))radice.style.setProperty(n,v)});
+ /* col dito l'altezza resta quella col dito, come fa @media (pointer: coarse) nel CSS generato: lo stile in linea la coprirebbe */
+ variabili(T).forEach(([n,v,dip])=>{if(dip.some(k=>toccati.has(k)))radice.style.setProperty(n,coarse&&ALTE.has(n)?`var(${n}-dito, ${v})`:v)});
  if(toccati.has("u"))Object.entries(VECCHI).forEach(([g,x])=>{if(cs.getPropertyValue("--spazio-"+g).trim())radice.style.setProperty("--spazio-"+g,T.u*x+"px")});if(scelti.acc)radice.style.setProperty(accento,scelti.acc);
  mostra();try{localStorage.setItem(chiave,JSON.stringify(scelti))}catch(_){}}
 const cambia=v=>{const r=ruolo(T.pc),prima=T.pc;Object.assign(scelti,v);Object.assign(T,v);const c=scala(T).map(s=>s.corpo);

@@ -4,10 +4,11 @@ e scrive un rapporto HTML: quante sono, quanti valori diversi, dove stanno,
 e in quale gradino della scala del pannello cadrebbero.
 
 Uso:  python3 misura.py <cartella del progetto> [--unita 4] [--token tokens.json] [--out rapporto.html] [--json]
-                        [--includi docs,mockup] [--icona REGEX] [--severo] [--prima conto.json]
+                        [--includi docs,mockup] [--icona REGEX] [--severo] [--prima conto.json] [--rem 16]
 Con --token (il tokens.json del pannello) dice quali valori stanno fuori dal sistema di misure.
 Come controllo che blocca: --severo esce con 1 se c'è un valore fuori dai token o un nome che ripete il numero;
 --prima esce con 1 se una voce ha più misure a mano del conto salvato prima (python3 misura.py . --json > conto.json).
+Con --json e senza --out non scrive il rapporto HTML: il JSON porta versione e opzioni, e --prima avvisa se il conto viene da altre.
 Nessuna dipendenza. Legge soltanto: non modifica nessun file del progetto.
 """
 import argparse, colorsys, html, json, os, re, sys
@@ -17,6 +18,8 @@ from datetime import date
 SALTA = {"docs", "mockup", "mockups", ".git", ".build", "build", "DerivedData", "node_modules", "dist", "vendor", "_archivio",
          "Pods", ".swiftpm", "Tests", "test", "tests", "_build", "prototipo_python", "venv", "env", "site-packages", "__pycache__"}
 NUM = r"(\d+(?:\.\d+)?)"
+VERSIONE = "2026-12-20b"  # cambia quando cambia come si conta: un conto salvato da un'altra versione non è confrontabile
+REM = 16  # px di 1rem, cioè la font-size di :root (--rem)
 
 CATEGORIE = {
     "spazi": "Spazi (padding, spacing, margini, gap)",
@@ -167,7 +170,7 @@ def _nomi_numero(var, trovate, con_nome):
         # anche con un piccolo scarto: in FrameClub --f15 vale 0.882rem, cioè 14,1px
         m = re.fullmatch(r"\s*(\d*\.?\d+)(px|ms|s|rem|em)?\s*", val)
         if not m: return False
-        v = float(m.group(1)) * {"rem": 16, "em": 16, "s": 1000}.get(m.group(2), 1)
+        v = float(m.group(1)) * {"rem": REM, "em": REM, "s": 1000}.get(m.group(2), 1)
         return any(abs(float(k) - v) <= .1 * max(float(k), v) for k in re.findall(r"\d+(?:\.\d+)?", nome))
     cattivi = {n for n, v in var["decl"].items() if ripete(n, v)}
     tolti = set()
@@ -301,7 +304,7 @@ def tabella(percorso):
     def num(x):
         m = re.fullmatch(r"\s*(-?\d*\.?\d+)\s*(px|rem|em|ms|s)?\s*", str(x.get("$value", ""))) if isinstance(x, dict) else None
         if not m: return None
-        return float(m.group(1)) / 1000 if m.group(2) == "ms" else float(m.group(1)) * {"rem": 16, "em": 16}.get(m.group(2), 1)  # ms come nel CSS: / 1000
+        return float(m.group(1)) / 1000 if m.group(2) == "ms" else float(m.group(1)) * {"rem": REM, "em": REM}.get(m.group(2), 1)  # ms come nel CSS: / 1000
     ogg = lambda x: x if isinstance(x, dict) else {}  # un token scritto a mano può avere liste o stringhe al posto dei gruppi
     T = defaultdict(set)
     def metti(cat, x):
@@ -311,7 +314,7 @@ def tabella(percorso):
     for cl in ogg(j.get("classi")).values():
         for m, v in ogg(cl).items():
             for cat in {"angolo": ["angoli"], "spazio": ["spazi"], "corpo": ["testo"], "larghezza": ["larghezze"],
-                        "altezza": ["altezze", "larghezze"]}.get(m, []): metti(cat, v)  # un tondo è largo quanto è alto
+                        "altezza": ["altezze", "larghezze"], "altezza-dito": ["altezze", "larghezze"]}.get(m, []): metti(cat, v)  # un tondo è largo quanto è alto
     for v in ogg(j.get("corpo")).values(): metti("testo", v)
     for v in ogg(j.get("larghezza")).values(): metti("larghezze", v)
     for v in ogg(j.get("tocco")).values(): metti("altezze", v); metti("larghezze", v)
@@ -457,9 +460,12 @@ def main():
     a.add_argument("--icona", help="regex delle chiamate d'icona del progetto: gruppo 1 la grandezza, gruppo 2 lo spessore")
     a.add_argument("--severo", action="store_true", help="esce con 1 se un valore è fuori dai token o un nome ripete il numero")
     a.add_argument("--prima", help="conto salvato con --json: esce con 1 se una voce ha più misure a mano di allora")
-    a.add_argument("--out", help="file HTML del rapporto (predefinito: misure-<nome>.html nella cartella corrente)")
+    a.add_argument("--out", help="file HTML del rapporto (predefinito: misure-<nome>.html nella cartella corrente; con --json nessuno)")
+    a.add_argument("--rem", type=float, default=16, help="px di 1rem, la font-size di :root (predefinito 16)")
     a.add_argument("--json", action="store_true", help="scrive anche il riassunto in JSON sullo standard output")
     x = a.parse_args()
+    global REM
+    REM = x.rem
     cart = os.path.abspath(os.path.expanduser(x.cartella))
     if not os.path.isdir(cart):
         sys.exit(f"Cartella non trovata: {cart}")
@@ -474,12 +480,15 @@ def main():
     R = riassunto(trovate, con_nome, x.unita, T)
     R["!important"] = con_nome.get("!important", 0)
     R_nomi = con_nome.get("swift", 0)
-    out = x.out or f"misure-{re.sub(r'[^A-Za-z0-9_-]+', '-', nome)}.html"
-    with open(out, "w", encoding="utf-8") as f:
-        f.write(pagina(nome, cart, R, x.unita, letti, R_nomi, x.token))
+    strumento = {"versione": VERSIONE, "opzioni": {"unita": x.unita, "rem": REM, "icona": x.icona, "includi": x.includi, "token": bool(x.token)}}
+    if x.out or not x.json:
+        out = x.out or f"misure-{re.sub(r'[^A-Za-z0-9_-]+', '-', nome)}.html"
+        with open(out, "w", encoding="utf-8") as f:
+            f.write(pagina(nome, cart, R, x.unita, letti, R_nomi, x.token))
+        print(f"Rapporto: {os.path.abspath(out)}", file=sys.stderr)
     if x.json:
-        print(json.dumps({c: {k: R[c][k] for k in ("usi", "a_mano", "diversi", "con_nome")} | {"valori": [(v["valore"], v["usi"]) for v in R[c]["valori"]]} for c in CATEGORIE} | {"!important": R["!important"]} | ({"fuori tabella": R["fuori tabella"]} if T else {}), ensure_ascii=False))
-    print(f"Rapporto: {os.path.abspath(out)}", file=sys.stderr)
+        print(json.dumps({c: {k: R[c][k] for k in ("usi", "a_mano", "diversi", "con_nome")} | {"valori": [(v["valore"], v["usi"]) for v in R[c]["valori"]]} for c in CATEGORIE} | {"!important": R["!important"]} | ({"fuori tabella": R["fuori tabella"]} if T else {}) | {"strumento": strumento}, ensure_ascii=False))
+    print(f"1rem = {fmt(REM)}px", file=sys.stderr)
     errori = []
     if x.severo:
         errori += [f"{c} fuori dai token: {', '.join(v)}" for c, v in R["fuori tabella"].items() if v]
@@ -488,6 +497,9 @@ def main():
         try:
             with open(os.path.expanduser(x.prima), encoding="utf-8") as f: P = json.load(f)
         except (OSError, ValueError) as e: sys.exit(f"Conto di prima non leggibile: {e}")
+        if P.get("strumento") != strumento:
+            print(f"Attenzione: il conto salvato viene da {P.get('strumento') or 'un misuratore senza versione (prima del 2026-12-20b)'}, "
+                  f"oggi {strumento}: il confronto può non tornare; riscrivi il conto con --json", file=sys.stderr)
         # conti nuovi: a_mano; conti salvati prima del 20/12: usi (che contano anche gli zeri, quindi il confronto è più largo)
         chiave = lambda c: "a_mano" if "a_mano" in P[c] else "usi"
         errori += [f"{c}: {R[c][chiave(c)]} misure a mano, prima {P[c][chiave(c)]}" for c in CATEGORIE
